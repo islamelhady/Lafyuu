@@ -66,7 +66,6 @@ fun HomeRoute(
     HomeScreen(
         uiState = uiState,
         onIntent = viewModel::onIntent,
-//        snackbarHostState = snackbarHostState,
         cartItemCount = cartItemCount,
         selectedTab = selectedTab
     )
@@ -76,12 +75,10 @@ fun HomeRoute(
 internal fun HomeScreen(
     uiState: HomeUiState,
     onIntent: (HomeUiIntent) -> Unit,
-//    snackbarHostState: SnackbarHostState,
     cartItemCount: Int = 0,
     selectedTab: String = "home"
 ) {
     LafyuuScaffold(
-//        snackbarHostState = snackbarHostState,
         topBar = {
             SearchTopBarWithNotification(
                 onSearchClick = { onIntent(HomeUiIntent.SearchClicked) },
