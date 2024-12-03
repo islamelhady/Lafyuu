@@ -8,18 +8,19 @@ import com.elhady.lafyuu.core.designsystem.components.element.AlertType
 import com.elhady.lafyuu.core.ui.text.UiText
 import com.elhady.lafyuu.core.ui.text.toUiText
 import com.elhady.lafyuu.feature.auth.R
-import com.elhady.lafyuu.feature.auth.domain.model.ValidationResult
 import com.elhady.lafyuu.feature.auth.domain.usecase.ResendOtpUseCase
 import com.elhady.lafyuu.feature.auth.domain.usecase.VerifyEmailUseCase
 import com.elhady.lafyuu.feature.auth.domain.validator.ValidateOtp
+import com.elhady.lafyuu.feature.auth.presentation.navigation.EMAIL_ARG
+import com.elhady.lafyuu.feature.auth.presentation.util.SnackbarEmitter
+import com.elhady.lafyuu.feature.auth.presentation.util.SnackbarMessage
+import com.elhady.lafyuu.feature.auth.presentation.util.toErrorTextOrNull
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -32,86 +33,81 @@ class EmailVerificationViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    private val email: String = savedStateHandle.get<String>("email") ?: ""
-    private var timerJob: Job? = null
+    private val email: String = checkNotNull(savedStateHandle.get<String>(EMAIL_ARG))
 
     private val _uiState = MutableStateFlow(EmailVerificationUiState(email = email))
     val uiState: StateFlow<EmailVerificationUiState> = _uiState.asStateFlow()
 
-    private val _uiEffect = Channel<EmailVerificationUiEffect>()
-    val uiEffect = _uiEffect.receiveAsFlow()
+    private val snackbar = SnackbarEmitter()
+    val snackbarMessages = snackbar.messages
+
+    private var timerJob: Job? = null
 
     init {
         startResendTimer()
     }
 
-    private fun startResendTimer(initialSeconds: Int = 45) {
-        timerJob?.cancel()
-        timerJob = viewModelScope.launch {
-            _uiState.update { it.copy(timerSeconds = initialSeconds, isResendEnabled = false) }
-            for (i in (initialSeconds - 1) downTo 0) {
-                delay(1000L)
-                _uiState.update { it.copy(timerSeconds = i) }
+    fun onIntent(intent: EmailVerificationUiIntent) {
+        when (intent) {
+            is EmailVerificationUiIntent.OtpChanged -> _uiState.update {
+                it.copy(otp = intent.otp.filter(Char::isDigit).take(ValidateOtp.OTP_LENGTH), otpError = null)
             }
-            _uiState.update { it.copy(isResendEnabled = true) }
-        }
-    }
-
-    fun onEvent(event: EmailVerificationUiEvent) {
-        when (event) {
-            is EmailVerificationUiEvent.OtpChanged -> {
-                _uiState.update { it.copy(otp = event.otp, otpError = null, error = null) }
-            }
-            EmailVerificationUiEvent.VerifyClicked -> verify()
-            EmailVerificationUiEvent.ResendOtpClicked -> resendOtp()
+            EmailVerificationUiIntent.VerifyClicked -> verify()
+            EmailVerificationUiIntent.ResendOtpClicked -> resend()
+            EmailVerificationUiIntent.NavigationHandled -> _uiState.update { it.copy(isVerified = false) }
         }
     }
 
     private fun verify() {
-        if (_uiState.value.isLoading) return
+        val state = _uiState.value
+        if (state.isLoading) return
 
-        val otp = _uiState.value.otp
-        val otpResult = validateOtp(otp)
-
-        if (otpResult is ValidationResult.Error) {
-            _uiState.update { it.copy(otpError = UiText.Resource(R.string.otp_is_required)) }
+        val otpError = validateOtp(state.otp).toErrorTextOrNull()
+        if (otpError != null) {
+            _uiState.update { it.copy(otpError = otpError) }
             return
         }
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
-
-            when (val result = verifyEmailUseCase(email, otp)) {
-                is AppResult.Success -> {
-                    _uiState.update { it.copy(isLoading = false) }
-                    _uiEffect.send(EmailVerificationUiEffect.NavigateToLogin)
-                }
+            _uiState.update { it.copy(isLoading = true) }
+            when (val result = verifyEmailUseCase(email, state.otp)) {
+                is AppResult.Success -> _uiState.update { it.copy(isLoading = false, isVerified = true) }
                 is AppResult.Failure -> {
-                    val errorMessage = result.error.toUiText()
-                    _uiState.update { it.copy(isLoading = false, error = errorMessage) }
-                    _uiEffect.send(EmailVerificationUiEffect.ShowSnackbar(errorMessage, type = AlertType.Error))
+                    _uiState.update { it.copy(isLoading = false) }
+                    snackbar.emit(SnackbarMessage(result.error.toUiText()))
                 }
             }
         }
     }
 
-    private fun resendOtp() {
-        if (_uiState.value.isLoading || !_uiState.value.isResendEnabled) return
+    private fun resend() {
+        val state = _uiState.value
+        if (state.isLoading || !state.isResendEnabled) return
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
-
+            _uiState.update { it.copy(isLoading = true) }
             when (val result = resendOtpUseCase(email)) {
                 is AppResult.Success -> {
                     _uiState.update { it.copy(isLoading = false) }
-                    _uiEffect.send(EmailVerificationUiEffect.ShowSnackbar(message = UiText.Resource(R.string.otp_resent_successfully), type = AlertType.Success))
-                    startResendTimer(45)
+                    snackbar.emit(
+                        SnackbarMessage(UiText.Resource(R.string.otp_resent_successfully), AlertType.Success)
+                    )
+                    startResendTimer()
                 }
                 is AppResult.Failure -> {
-                    val errorMessage = result.error.toUiText()
-                    _uiState.update { it.copy(isLoading = false, error = errorMessage) }
-                    _uiEffect.send(EmailVerificationUiEffect.ShowSnackbar(errorMessage, type = AlertType.Error))
+                    _uiState.update { it.copy(isLoading = false) }
+                    snackbar.emit(SnackbarMessage(result.error.toUiText()))
                 }
+            }
+        }
+    }
+
+    private fun startResendTimer() {
+        timerJob?.cancel()
+        timerJob = viewModelScope.launch {
+            for (remaining in RESEND_COOLDOWN_SECONDS downTo 0) {
+                _uiState.update { it.copy(timerSeconds = remaining) }
+                if (remaining > 0) delay(1_000L)
             }
         }
     }

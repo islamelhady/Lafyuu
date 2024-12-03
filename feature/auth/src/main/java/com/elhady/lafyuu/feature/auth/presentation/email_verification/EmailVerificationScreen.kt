@@ -11,12 +11,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -24,17 +22,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elhady.lafyuu.core.designsystem.R
 import com.elhady.lafyuu.core.designsystem.components.button.DefaultButton
 import com.elhady.lafyuu.core.designsystem.components.card.InformationCard
-import com.elhady.lafyuu.core.designsystem.components.element.AlertType
 import com.elhady.lafyuu.core.designsystem.components.element.LafyuuScaffold
 import com.elhady.lafyuu.core.designsystem.components.element.VerticalSpacerExtraLarge
 import com.elhady.lafyuu.core.designsystem.components.element.VerticalSpacerLarge
 import com.elhady.lafyuu.core.designsystem.components.element.VerticalSpacerSmall
-import com.elhady.lafyuu.core.designsystem.components.other.LafyuuSnackBarVisuals
 import com.elhady.lafyuu.core.designsystem.components.text.LafyuuText
 import com.elhady.lafyuu.core.designsystem.components.textfield.OtpCodeTextField
 import com.elhady.lafyuu.core.designsystem.theme.Theme
 import com.elhady.lafyuu.core.ui.text.asString
-import kotlinx.coroutines.flow.collectLatest
+import com.elhady.lafyuu.feature.auth.presentation.util.CollectSnackbarMessages
+import com.elhady.lafyuu.feature.auth.presentation.util.ConsumeFlag
 import java.util.Locale
 
 @Composable
@@ -43,35 +40,27 @@ fun EmailVerificationScreen(
     viewModel: EmailVerificationViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackBarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(Unit) {
-        viewModel.uiEffect.collectLatest { effect ->
-            when (effect) {
-                EmailVerificationUiEffect.NavigateToLogin -> onNavigateToLogin()
-                is EmailVerificationUiEffect.ShowSnackbar -> snackBarHostState.showSnackbar(
-                    visuals = LafyuuSnackBarVisuals(
-                        message = effect.message.asString(context),
-                        type = AlertType.Success
-                    )
-                )
-            }
-        }
-    }
+    CollectSnackbarMessages(viewModel.snackbarMessages, snackbarHostState)
+    ConsumeFlag(
+        flag = uiState.isVerified,
+        onConsumed = { viewModel.onIntent(EmailVerificationUiIntent.NavigationHandled) },
+        onFlag = onNavigateToLogin
+    )
 
     EmailVerificationContent(
         uiState = uiState,
-        onEvent = viewModel::onEvent,
+        onIntent = viewModel::onIntent,
         onNavigateToLogin = onNavigateToLogin,
-        snackBarHostState = snackBarHostState
+        snackBarHostState = snackbarHostState
     )
 }
 
 @Composable
 private fun EmailVerificationContent(
     uiState: EmailVerificationUiState,
-    onEvent: (EmailVerificationUiEvent) -> Unit,
+    onIntent: (EmailVerificationUiIntent) -> Unit,
     onNavigateToLogin: () -> Unit,
     snackBarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
@@ -116,7 +105,7 @@ private fun EmailVerificationContent(
             VerticalSpacerLarge()
             OtpCodeTextField(
                 value = uiState.otp,
-                onValueChange = { onEvent(EmailVerificationUiEvent.OtpChanged(it)) },
+                onValueChange = { onIntent(EmailVerificationUiIntent.OtpChanged(it)) },
                 isError = uiState.otpError != null,
                 errorMessage = uiState.otpError?.asString(),
             )
@@ -137,14 +126,14 @@ private fun EmailVerificationContent(
                 style = Theme.typography.normalTextBold,
                 color = if (uiState.isResendEnabled) Theme.color.blue else Theme.color.neutralGrey,
                 onClick = if (uiState.isResendEnabled) {
-                    { onEvent(EmailVerificationUiEvent.ResendOtpClicked) }
+                    { onIntent(EmailVerificationUiIntent.ResendOtpClicked) }
                 } else null
             )
 
             VerticalSpacerExtraLarge()
             DefaultButton(
                 caption = "Verify",
-                onClick = { onEvent(EmailVerificationUiEvent.VerifyClicked) },
+                onClick = { onIntent(EmailVerificationUiIntent.VerifyClicked) },
                 isLoading = uiState.isLoading,
                 modifier = Modifier.fillMaxWidth()
             )
