@@ -6,15 +6,11 @@ data class ForgotPasswordUiState(
     val email: String = "",
     val isLoading: Boolean = false,
     val emailError: UiText? = null,
-    val error: UiText? = null
+    val otpTargetEmail: String? = null
 )
 
-sealed interface ForgotPasswordUiEvent {
-    data class EmailChanged(val email: String) : ForgotPasswordUiEvent
-    data object SubmitClicked : ForgotPasswordUiEvent
-}
-
-sealed interface ForgotPasswordUiEffect {
-    data class NavigateToOtp(val email: String) : ForgotPasswordUiEffect
-    data class ShowError(val message: UiText) : ForgotPasswordUiEffect
+sealed interface ForgotPasswordUiIntent {
+    data class EmailChanged(val email: String) : ForgotPasswordUiIntent
+    data object SubmitClicked : ForgotPasswordUiIntent
+    data object NavigationHandled : ForgotPasswordUiIntent
 }

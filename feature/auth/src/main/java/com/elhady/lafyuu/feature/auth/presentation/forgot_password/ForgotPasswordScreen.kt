@@ -12,12 +12,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -25,18 +23,17 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elhady.lafyuu.core.designsystem.R
 import com.elhady.lafyuu.core.designsystem.components.button.DefaultButton
-import com.elhady.lafyuu.core.designsystem.components.element.AlertType
 import com.elhady.lafyuu.core.designsystem.components.element.LafyuuScaffold
 import com.elhady.lafyuu.core.designsystem.components.element.VerticalSpacerExtraLarge
 import com.elhady.lafyuu.core.designsystem.components.element.VerticalSpacerLarge
 import com.elhady.lafyuu.core.designsystem.components.element.VerticalSpacerSmall
-import com.elhady.lafyuu.core.designsystem.components.other.LafyuuSnackBarVisuals
 import com.elhady.lafyuu.core.designsystem.components.text.LafyuuText
 import com.elhady.lafyuu.core.designsystem.components.textfield.EmailTextField
 import com.elhady.lafyuu.core.designsystem.theme.LafyuuTheme
 import com.elhady.lafyuu.core.designsystem.theme.Theme
 import com.elhady.lafyuu.core.ui.text.asString
-import kotlinx.coroutines.flow.collectLatest
+import com.elhady.lafyuu.feature.auth.presentation.util.CollectSnackbarMessages
+import com.elhady.lafyuu.feature.auth.presentation.util.ConsumeOnce
 
 @Composable
 fun ForgotPasswordScreen(
@@ -46,28 +43,17 @@ fun ForgotPasswordScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
 
-    LaunchedEffect(Unit) {
-        viewModel.uiEffect.collectLatest { effect ->
-            when (effect) {
-                is ForgotPasswordUiEffect.NavigateToOtp -> onNavigateToOtp(
-                    effect.email
-                )
-
-                is ForgotPasswordUiEffect.ShowError -> snackbarHostState.showSnackbar(
-                    visuals = LafyuuSnackBarVisuals(
-                        message = effect.message.asString(context),
-                        type = AlertType.Error
-                    )
-                )
-            }
-        }
-    }
+    CollectSnackbarMessages(viewModel.snackbarMessages, snackbarHostState)
+    ConsumeOnce(
+        value = uiState.otpTargetEmail,
+        onConsumed = { viewModel.onIntent(ForgotPasswordUiIntent.NavigationHandled) },
+        onValue = onNavigateToOtp
+    )
 
     ForgotPasswordContent(
         uiState = uiState,
-        onEvent = viewModel::onEvent,
+        onIntent = viewModel::onIntent,
         onNavigateBack = onNavigateBack,
         snackbarHostState = snackbarHostState
     )
@@ -77,7 +63,7 @@ fun ForgotPasswordScreen(
 @Composable
 private fun ForgotPasswordContent(
     uiState: ForgotPasswordUiState,
-    onEvent: (ForgotPasswordUiEvent) -> Unit,
+    onIntent: (ForgotPasswordUiIntent) -> Unit,
     onNavigateBack: () -> Unit,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
@@ -116,7 +102,7 @@ private fun ForgotPasswordContent(
 
             EmailTextField(
                 value = uiState.email,
-                onValueChange = { onEvent(ForgotPasswordUiEvent.EmailChanged(it)) },
+                onValueChange = { onIntent(ForgotPasswordUiIntent.EmailChanged(it)) },
                 placeholder = "Email",
                 errorMessage = uiState.emailError?.asString(),
                 modifier = Modifier.fillMaxWidth()
@@ -126,7 +112,7 @@ private fun ForgotPasswordContent(
 
             DefaultButton(
                 caption = "Send Code",
-                onClick = { onEvent(ForgotPasswordUiEvent.SubmitClicked) },
+                onClick = { onIntent(ForgotPasswordUiIntent.SubmitClicked) },
                 isLoading = uiState.isLoading,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -148,7 +134,7 @@ private fun ForgotPasswordContentPreview() {
     LafyuuTheme {
         ForgotPasswordContent(
             uiState = ForgotPasswordUiState(),
-            onEvent = {},
+            onIntent = {},
             onNavigateBack = {}
         )
     }
