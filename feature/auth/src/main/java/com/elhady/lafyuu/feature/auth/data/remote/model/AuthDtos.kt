@@ -60,13 +60,6 @@ data class ResetPasswordRequest(
 )
 
 @Serializable
-data class ChangePasswordRequest(
-    val currentPassword: String,
-    val newPassword: String,
-    val confirmNewPassword: String
-)
-
-@Serializable
 data class ValidateOtpRequest(
     val email: String,
     val otp: String
@@ -75,12 +68,4 @@ data class ValidateOtpRequest(
 @Serializable
 data class ResendOtpRequest(
     val email: String
-)
-
-@Serializable
-data class UserInfoResponse(
-    val userId: String,
-    val email: String,
-    val fullName: String,
-    val profilePicture: String? = null
 )
