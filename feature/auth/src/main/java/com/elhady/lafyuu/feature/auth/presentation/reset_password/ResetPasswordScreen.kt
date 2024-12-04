@@ -34,6 +34,8 @@ import com.elhady.lafyuu.core.designsystem.components.textfield.PasswordTextFiel
 import com.elhady.lafyuu.core.designsystem.theme.LafyuuTheme
 import com.elhady.lafyuu.core.designsystem.theme.Theme
 import com.elhady.lafyuu.core.ui.text.asString
+import com.elhady.lafyuu.feature.auth.presentation.util.CollectSnackbarMessages
+import com.elhady.lafyuu.feature.auth.presentation.util.ConsumeFlag
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -43,33 +45,21 @@ fun ResetPasswordScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
 
-    LaunchedEffect(Unit) {
-        viewModel.uiEffect.collectLatest { effect ->
-            when (effect) {
-                ResetPasswordUiEffect.NavigateToLogin -> onNavigateToLogin()
-                is ResetPasswordUiEffect.ShowSnackbar -> snackbarHostState.showSnackbar(
-                    visuals = LafyuuSnackBarVisuals(
-                        message = effect.message.asString(context),
-                        type = effect.type
-                    )
-                )
-            }
-        }
-    }
-
-    ResetPasswordContent(
-        uiState = uiState,
-        onEvent = viewModel::onEvent,
-        snackbarHostState = snackbarHostState
+    CollectSnackbarMessages(viewModel.snackbarMessages, snackbarHostState)
+    ConsumeFlag(
+        flag = uiState.isPasswordReset,
+        onConsumed = { viewModel.onIntent(ResetPasswordUiIntent.NavigationHandled) },
+        onFlag = onNavigateToLogin
     )
+
+    ResetPasswordContent(uiState = uiState, onIntent = viewModel::onIntent, snackbarHostState = snackbarHostState)
 }
 
 @Composable
 private fun ResetPasswordContent(
     uiState: ResetPasswordUiState,
-    onEvent: (ResetPasswordUiEvent) -> Unit,
+    onIntent: (ResetPasswordUiIntent) -> Unit,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     LafyuuScaffold(
@@ -107,7 +97,7 @@ private fun ResetPasswordContent(
 
             PasswordTextField(
                 value = uiState.newPassword,
-                onValueChange = { onEvent(ResetPasswordUiEvent.NewPasswordChanged(it)) },
+                onValueChange = { onIntent(ResetPasswordUiIntent.NewPasswordChanged(it)) },
                 placeholder = "New Password",
                 errorMessage = uiState.newPasswordError?.asString(),
                 modifier = Modifier.fillMaxWidth()
@@ -115,7 +105,7 @@ private fun ResetPasswordContent(
             VerticalSpacerSmall()
             PasswordTextField(
                 value = uiState.confirmPassword,
-                onValueChange = { onEvent(ResetPasswordUiEvent.ConfirmPasswordChanged(it)) },
+                onValueChange = { onIntent(ResetPasswordUiIntent.ConfirmPasswordChanged(it)) },
                 placeholder = "Confirm Password",
                 errorMessage = uiState.confirmPasswordError?.asString(),
                 modifier = Modifier.fillMaxWidth()
@@ -125,7 +115,7 @@ private fun ResetPasswordContent(
 
             DefaultButton(
                 caption = "Reset Password",
-                onClick = { onEvent(ResetPasswordUiEvent.ResetClicked) },
+                onClick = { onIntent(ResetPasswordUiIntent.ResetClicked) },
                 isLoading = uiState.isLoading,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -139,7 +129,7 @@ private fun ResetPasswordContentPreview() {
     LafyuuTheme {
         ResetPasswordContent(
             uiState = ResetPasswordUiState(),
-            onEvent = {}
+            onIntent = {}
         )
     }
 }

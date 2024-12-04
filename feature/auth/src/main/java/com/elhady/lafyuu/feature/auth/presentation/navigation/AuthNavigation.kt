@@ -1,5 +1,6 @@
 package com.elhady.lafyuu.feature.auth.presentation.navigation
 
+import android.net.Uri
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptions
@@ -15,93 +16,83 @@ import com.elhady.lafyuu.feature.auth.presentation.reset_password.ResetPasswordS
 const val AUTH_GRAPH_ROUTE = "auth_graph"
 const val LOGIN_ROUTE = "login"
 const val REGISTER_ROUTE = "register"
-const val EMAIL_VERIFICATION_ROUTE = "email_verification/{email}"
 const val FORGOT_PASSWORD_ROUTE = "forgot_password"
-const val OTP_ROUTE = "otp/{email}"
-const val RESET_PASSWORD_ROUTE = "reset_password/{email}/{otp}"
+
+const val EMAIL_ARG = "email"
+const val OTP_ARG = "otp"
+const val EMAIL_VERIFICATION_ROUTE = "email_verification/{$EMAIL_ARG}"
+const val OTP_ROUTE = "otp/{$EMAIL_ARG}"
+const val RESET_PASSWORD_ROUTE = "reset_password/{$EMAIL_ARG}/{$OTP_ARG}"
 
 fun NavController.navigateToAuth(navOptions: NavOptions? = null) {
-    this.navigate(AUTH_GRAPH_ROUTE, navOptions)
+    navigate(AUTH_GRAPH_ROUTE, navOptions)
 }
 
 fun NavController.navigateToLogin(navOptions: NavOptions? = null) {
-    this.navigate(LOGIN_ROUTE, navOptions)
+    navigate(LOGIN_ROUTE, navOptions)
 }
 
 fun NavController.navigateToRegister(navOptions: NavOptions? = null) {
-    this.navigate(REGISTER_ROUTE, navOptions)
+    navigate(REGISTER_ROUTE, navOptions)
 }
 
 fun NavController.navigateToEmailVerification(email: String, navOptions: NavOptions? = null) {
-    this.navigate("email_verification/$email", navOptions)
+    navigate("email_verification/${Uri.encode(email)}", navOptions)
 }
 
 fun NavController.navigateToForgotPassword(navOptions: NavOptions? = null) {
-    this.navigate(FORGOT_PASSWORD_ROUTE, navOptions)
+    navigate(FORGOT_PASSWORD_ROUTE, navOptions)
 }
 
 fun NavController.navigateToOtp(email: String, navOptions: NavOptions? = null) {
-    this.navigate("otp/$email", navOptions)
+    navigate("otp/${Uri.encode(email)}", navOptions)
 }
 
 fun NavController.navigateToResetPassword(email: String, otp: String, navOptions: NavOptions? = null) {
-    this.navigate("reset_password/$email/$otp", navOptions)
+    navigate("reset_password/${Uri.encode(email)}/${Uri.encode(otp)}", navOptions)
+}
+
+private fun NavController.backToLogin() {
+    navigate(LOGIN_ROUTE) {
+        popUpTo(AUTH_GRAPH_ROUTE) { inclusive = false }
+    }
 }
 
 fun NavGraphBuilder.authGraph(
     onNavigateToHome: () -> Unit,
     navController: NavController
 ) {
-    navigation(
-        route = AUTH_GRAPH_ROUTE,
-        startDestination = LOGIN_ROUTE
-    ) {
-        composable(route = LOGIN_ROUTE) {
+    navigation(route = AUTH_GRAPH_ROUTE, startDestination = LOGIN_ROUTE) {
+        composable(LOGIN_ROUTE) {
             LoginScreen(
                 onNavigateToHome = onNavigateToHome,
                 onNavigateToRegister = { navController.navigateToRegister() },
                 onNavigateToForgotPassword = { navController.navigateToForgotPassword() }
             )
         }
-        composable(route = REGISTER_ROUTE) {
+        composable(REGISTER_ROUTE) {
             RegisterScreen(
                 onNavigateToLogin = { navController.popBackStack() },
-                onNavigateToEmailVerification = { email -> navController.navigateToEmailVerification(email) }
+                onNavigateToEmailVerification = { navController.navigateToEmailVerification(it) }
             )
         }
-        composable(route = EMAIL_VERIFICATION_ROUTE) {
-            EmailVerificationScreen(
-                onNavigateToLogin = {
-                    navController.navigate(LOGIN_ROUTE) {
-                        popUpTo(AUTH_GRAPH_ROUTE) { inclusive = false }
-                    }
-                }
-            )
+        composable(EMAIL_VERIFICATION_ROUTE) {
+            EmailVerificationScreen(onNavigateToLogin = { navController.backToLogin() })
         }
-        composable(route = FORGOT_PASSWORD_ROUTE) {
+        composable(FORGOT_PASSWORD_ROUTE) {
             ForgotPasswordScreen(
                 onNavigateBack = { navController.popBackStack() },
-                onNavigateToOtp = { email -> navController.navigateToOtp(email) }
+                onNavigateToOtp = { navController.navigateToOtp(it) }
             )
         }
-        composable(route = OTP_ROUTE) {
+        composable(OTP_ROUTE) {
             OtpScreen(
                 onNavigateToResetPassword = { email, otp -> navController.navigateToResetPassword(email, otp) },
-                onNavigateToLogin = {
-                    navController.navigate(LOGIN_ROUTE) {
-                        popUpTo(AUTH_GRAPH_ROUTE) { inclusive = false }
-                    }
-                }
+                onNavigateToLogin = { navController.backToLogin() }
             )
         }
-        composable(route = RESET_PASSWORD_ROUTE) {
-            ResetPasswordScreen(
-                onNavigateToLogin = {
-                    navController.navigate(LOGIN_ROUTE) {
-                        popUpTo(AUTH_GRAPH_ROUTE) { inclusive = false }
-                    }
-                }
-            )
+        composable(RESET_PASSWORD_ROUTE) {
+            ResetPasswordScreen(onNavigateToLogin = { navController.backToLogin() })
         }
     }
 }
