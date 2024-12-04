@@ -43,4 +43,14 @@ class ValidatePasswordTest {
         val result = validatePassword("Password123@")
         assertEquals(ValidationResult.Success, result)
     }
+
+
+    @Test
+    fun `short password returns PasswordTooShort`() =
+        assertEquals(ValidationResult.Error.PasswordTooShort, validatePassword("Ab1!"))
+
+    @Test
+    fun `password missing lowercase returns PasswordMissingLowercase`() =
+        assertEquals(ValidationResult.Error.PasswordMissingLowercase, validatePassword("PASSWORD123@"))
+
 }

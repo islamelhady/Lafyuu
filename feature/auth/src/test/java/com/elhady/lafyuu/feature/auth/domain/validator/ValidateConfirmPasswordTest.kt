@@ -11,7 +11,7 @@ class ValidateConfirmPasswordTest {
 
     @Before
     fun setUp() {
-        validateConfirmPassword = ValidateConfirmPassword(ValidatePassword())
+        validateConfirmPassword = ValidateConfirmPassword()
     }
 
     @Test
