@@ -1,6 +1,5 @@
 package com.elhady.lafyuu.feature.auth.presentation.register
 
-import com.elhady.lafyuu.core.designsystem.components.element.AlertType
 import com.elhady.lafyuu.core.ui.text.UiText
 
 data class RegisterUiState(
@@ -15,20 +14,15 @@ data class RegisterUiState(
     val emailError: UiText? = null,
     val passwordError: UiText? = null,
     val confirmPasswordError: UiText? = null,
-    val generalError: UiText? = null
+    val verificationEmail: String? = null
 )
 
-sealed interface RegisterUiEvent {
-    data class FirstNameChanged(val name: String) : RegisterUiEvent
-    data class LastNameChanged(val name: String) : RegisterUiEvent
-    data class EmailChanged(val email: String) : RegisterUiEvent
-    data class PasswordChanged(val password: String) : RegisterUiEvent
-    data class ConfirmPasswordChanged(val password: String) : RegisterUiEvent
-    data object RegisterClicked : RegisterUiEvent
-}
-
-sealed interface RegisterUiEffect {
-    data object NavigateToLogin : RegisterUiEffect
-    data class NavigateToEmailVerification(val email: String) : RegisterUiEffect
-    data class ShowSnackbar(val message: UiText, val type: AlertType = AlertType.Success) : RegisterUiEffect
+sealed interface RegisterUiIntent {
+    data class FirstNameChanged(val name: String) : RegisterUiIntent
+    data class LastNameChanged(val name: String) : RegisterUiIntent
+    data class EmailChanged(val email: String) : RegisterUiIntent
+    data class PasswordChanged(val password: String) : RegisterUiIntent
+    data class ConfirmPasswordChanged(val password: String) : RegisterUiIntent
+    data object RegisterClicked : RegisterUiIntent
+    data object NavigationHandled : RegisterUiIntent
 }
