@@ -1,6 +1,5 @@
 package com.elhady.lafyuu.feature.auth.presentation.otp
 
-import com.elhady.lafyuu.core.designsystem.components.element.AlertType
 import com.elhady.lafyuu.core.ui.text.UiText
 
 data class OtpUiState(
@@ -8,17 +7,12 @@ data class OtpUiState(
     val otp: String = "",
     val isLoading: Boolean = false,
     val otpError: UiText? = null,
-    val generalError: UiText? = null
+    val isVerified: Boolean = false
 )
 
-sealed interface OtpUiEvent {
-    data class OtpChanged(val otp: String) : OtpUiEvent
-    data object VerifyClicked : OtpUiEvent
-    data object ResendOtpClicked : OtpUiEvent
-}
-
-sealed interface OtpUiEffect {
-    data class NavigateToResetPassword(val email: String, val otp: String) : OtpUiEffect
-    data object NavigateToLogin : OtpUiEffect
-    data class ShowSnackbar(val message: UiText, val type: AlertType = AlertType.Success) : OtpUiEffect
+sealed interface OtpUiIntent {
+    data class OtpChanged(val otp: String) : OtpUiIntent
+    data object VerifyClicked : OtpUiIntent
+    data object ResendOtpClicked : OtpUiIntent
+    data object NavigationHandled : OtpUiIntent
 }

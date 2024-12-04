@@ -8,16 +8,17 @@ import com.elhady.lafyuu.core.designsystem.components.element.AlertType
 import com.elhady.lafyuu.core.ui.text.UiText
 import com.elhady.lafyuu.core.ui.text.toUiText
 import com.elhady.lafyuu.feature.auth.R
-import com.elhady.lafyuu.feature.auth.domain.model.ValidationResult
 import com.elhady.lafyuu.feature.auth.domain.usecase.ResendOtpUseCase
 import com.elhady.lafyuu.feature.auth.domain.usecase.ValidateOtpUseCase
 import com.elhady.lafyuu.feature.auth.domain.validator.ValidateOtp
+import com.elhady.lafyuu.feature.auth.presentation.navigation.EMAIL_ARG
+import com.elhady.lafyuu.feature.auth.presentation.util.SnackbarEmitter
+import com.elhady.lafyuu.feature.auth.presentation.util.SnackbarMessage
+import com.elhady.lafyuu.feature.auth.presentation.util.toErrorTextOrNull
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -30,67 +31,61 @@ class OtpViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    private val email: String = checkNotNull(savedStateHandle["email"])
+    private val email: String = checkNotNull(savedStateHandle.get<String>(EMAIL_ARG))
 
     private val _uiState = MutableStateFlow(OtpUiState(email = email))
     val uiState: StateFlow<OtpUiState> = _uiState.asStateFlow()
 
-    private val _uiEffect = Channel<OtpUiEffect>()
-    val uiEffect = _uiEffect.receiveAsFlow()
+    private val snackbar = SnackbarEmitter()
+    val snackbarMessages = snackbar.messages
 
-    fun onEvent(event: OtpUiEvent) {
-        when (event) {
-            is OtpUiEvent.OtpChanged -> {
-                _uiState.update { it.copy(otp = event.otp, otpError = null, generalError = null) }
+    fun onIntent(intent: OtpUiIntent) {
+        when (intent) {
+            is OtpUiIntent.OtpChanged -> _uiState.update {
+                it.copy(otp = intent.otp.filter(Char::isDigit).take(ValidateOtp.OTP_LENGTH), otpError = null)
             }
-            OtpUiEvent.VerifyClicked -> verify()
-            OtpUiEvent.ResendOtpClicked -> resendOtp()
+            OtpUiIntent.VerifyClicked -> verify()
+            OtpUiIntent.ResendOtpClicked -> resend()
+            OtpUiIntent.NavigationHandled -> _uiState.update { it.copy(isVerified = false) }
         }
     }
 
     private fun verify() {
-        if (_uiState.value.isLoading) return
+        val state = _uiState.value
+        if (state.isLoading) return
 
-        val otp = _uiState.value.otp
-        val otpResult = validateOtp(otp)
-
-        if (otpResult is ValidationResult.Error) {
-            _uiState.update { it.copy(otpError = UiText.Resource(R.string.otp_is_required)) }
+        val otpError = validateOtp(state.otp).toErrorTextOrNull()
+        if (otpError != null) {
+            _uiState.update { it.copy(otpError = otpError) }
             return
         }
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, generalError = null) }
-
-            when (val result = validateOtpUseCase(email, otp)) {
-                is AppResult.Success -> {
-                    _uiState.update { it.copy(isLoading = false) }
-                    _uiEffect.send(OtpUiEffect.NavigateToResetPassword(email, otp))
-                }
+            _uiState.update { it.copy(isLoading = true) }
+            when (val result = validateOtpUseCase(email, state.otp)) {
+                is AppResult.Success -> _uiState.update { it.copy(isLoading = false, isVerified = true) }
                 is AppResult.Failure -> {
-                    val message = result.error.toUiText()
-                    _uiState.update { it.copy(isLoading = false, generalError = message) }
-                    _uiEffect.send(OtpUiEffect.ShowSnackbar(message, type = AlertType.Error))
+                    _uiState.update { it.copy(isLoading = false) }
+                    snackbar.emit(SnackbarMessage(result.error.toUiText()))
                 }
             }
         }
     }
 
-    private fun resendOtp() {
+    private fun resend() {
         if (_uiState.value.isLoading) return
-
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, generalError = null) }
-
+            _uiState.update { it.copy(isLoading = true) }
             when (val result = resendOtpUseCase(email)) {
                 is AppResult.Success -> {
                     _uiState.update { it.copy(isLoading = false) }
-                    _uiEffect.send(OtpUiEffect.ShowSnackbar(UiText.Resource(R.string.otp_resent_successfully), type = AlertType.Success))
+                    snackbar.emit(
+                        SnackbarMessage(UiText.Resource(R.string.otp_resent_successfully), AlertType.Success)
+                    )
                 }
                 is AppResult.Failure -> {
-                    val message = result.error.toUiText()
-                    _uiState.update { it.copy(isLoading = false, generalError = message) }
-                    _uiEffect.send(OtpUiEffect.ShowSnackbar(message, type = AlertType.Error))
+                    _uiState.update { it.copy(isLoading = false) }
+                    snackbar.emit(SnackbarMessage(result.error.toUiText()))
                 }
             }
         }

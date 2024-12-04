@@ -11,12 +11,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -24,18 +22,17 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elhady.lafyuu.core.designsystem.R
 import com.elhady.lafyuu.core.designsystem.components.button.DefaultButton
-import com.elhady.lafyuu.core.designsystem.components.element.AlertType
 import com.elhady.lafyuu.core.designsystem.components.element.LafyuuScaffold
 import com.elhady.lafyuu.core.designsystem.components.element.VerticalSpacerExtraLarge
 import com.elhady.lafyuu.core.designsystem.components.element.VerticalSpacerLarge
 import com.elhady.lafyuu.core.designsystem.components.element.VerticalSpacerSmall
-import com.elhady.lafyuu.core.designsystem.components.other.LafyuuSnackBarVisuals
 import com.elhady.lafyuu.core.designsystem.components.text.LafyuuText
 import com.elhady.lafyuu.core.designsystem.components.textfield.OtpCodeTextField
 import com.elhady.lafyuu.core.designsystem.theme.LafyuuTheme
 import com.elhady.lafyuu.core.designsystem.theme.Theme
 import com.elhady.lafyuu.core.ui.text.asString
-import kotlinx.coroutines.flow.collectLatest
+import com.elhady.lafyuu.feature.auth.presentation.util.CollectSnackbarMessages
+import com.elhady.lafyuu.feature.auth.presentation.util.ConsumeFlag
 
 @Composable
 fun OtpScreen(
@@ -45,27 +42,17 @@ fun OtpScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackBarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
 
-    LaunchedEffect(Unit) {
-        viewModel.uiEffect.collectLatest { effect ->
-            when (effect) {
-                is OtpUiEffect.NavigateToResetPassword -> onNavigateToResetPassword(effect.email, effect.otp)
-                OtpUiEffect.NavigateToLogin -> onNavigateToLogin()
-
-                is OtpUiEffect.ShowSnackbar -> snackBarHostState.showSnackbar(
-                    visuals = LafyuuSnackBarVisuals(
-                        message = effect.message.asString(context),
-                        type = AlertType.Success
-                    )
-                )
-            }
-        }
-    }
+    CollectSnackbarMessages(viewModel.snackbarMessages, snackBarHostState)
+    ConsumeFlag(
+        flag = uiState.isVerified,
+        onConsumed = { viewModel.onIntent(OtpUiIntent.NavigationHandled) },
+        onFlag = { onNavigateToResetPassword(uiState.email, uiState.otp) }
+    )
 
     OtpContent(
         uiState = uiState,
-        onEvent = viewModel::onEvent,
+        onIntent = viewModel::onIntent,
         onNavigateToLogin = onNavigateToLogin,
         snackBarHostState = snackBarHostState
     )
@@ -74,7 +61,7 @@ fun OtpScreen(
 @Composable
 private fun OtpContent(
     uiState: OtpUiState,
-    onEvent: (OtpUiEvent) -> Unit,
+    onIntent: (OtpUiIntent) -> Unit,
     onNavigateToLogin: () -> Unit = {},
     snackBarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
@@ -119,7 +106,7 @@ private fun OtpContent(
 
             OtpCodeTextField(
                 value = uiState.otp,
-                onValueChange = { onEvent(OtpUiEvent.OtpChanged(it)) },
+                onValueChange = { onIntent(OtpUiIntent.OtpChanged(it)) },
                 isError = uiState.otpError != null,
                 errorMessage = uiState.otpError?.asString(),
             )
@@ -132,12 +119,12 @@ private fun OtpContent(
             LafyuuText(
                 text = "Resend Code",
                 style = Theme.typography.normalTextBold,
-                onClick = { onEvent(OtpUiEvent.ResendOtpClicked) }
+                onClick = { onIntent(OtpUiIntent.ResendOtpClicked) }
             )
             VerticalSpacerExtraLarge()
             DefaultButton(
                 caption = "Verify",
-                onClick = { onEvent(OtpUiEvent.VerifyClicked) },
+                onClick = { onIntent(OtpUiIntent.VerifyClicked) },
                 isLoading = uiState.isLoading,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -159,7 +146,7 @@ private fun OtpContentPreview() {
     LafyuuTheme {
         OtpContent(
             uiState = OtpUiState(email = "islam.elhadyy@gmail.com"),
-            onEvent = {}
+            onIntent = {}
         )
     }
 }
