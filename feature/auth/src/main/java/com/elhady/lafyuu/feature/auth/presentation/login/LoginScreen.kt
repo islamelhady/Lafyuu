@@ -1,7 +1,6 @@
 package com.elhady.lafyuu.feature.auth.presentation.login
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -22,34 +20,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.credentials.CredentialManager
-import androidx.credentials.CustomCredential
-import androidx.credentials.GetCredentialRequest
-import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elhady.lafyuu.core.designsystem.R
 import com.elhady.lafyuu.core.designsystem.components.button.DefaultButton
 import com.elhady.lafyuu.core.designsystem.components.button.SocialButton
-import com.elhady.lafyuu.core.designsystem.components.element.AlertType
 import com.elhady.lafyuu.core.designsystem.components.element.LafyuuScaffold
 import com.elhady.lafyuu.core.designsystem.components.element.OrDivider
 import com.elhady.lafyuu.core.designsystem.components.element.VerticalSpacerExtraLarge
 import com.elhady.lafyuu.core.designsystem.components.element.VerticalSpacerLarge
 import com.elhady.lafyuu.core.designsystem.components.element.VerticalSpacerMedium
 import com.elhady.lafyuu.core.designsystem.components.element.VerticalSpacerSmall
-import com.elhady.lafyuu.core.designsystem.components.other.LafyuuSnackBarVisuals
 import com.elhady.lafyuu.core.designsystem.components.text.LafyuuText
 import com.elhady.lafyuu.core.designsystem.components.textfield.EmailTextField
 import com.elhady.lafyuu.core.designsystem.components.textfield.PasswordTextField
 import com.elhady.lafyuu.core.designsystem.icons.Google
 import com.elhady.lafyuu.core.designsystem.theme.LafyuuTheme
 import com.elhady.lafyuu.core.designsystem.theme.Theme
-import com.elhady.lafyuu.core.network.config.NetworkConfig
 import com.elhady.lafyuu.core.ui.text.asString
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import kotlinx.coroutines.flow.collectLatest
+import com.elhady.lafyuu.feature.auth.presentation.util.CollectSnackbarMessages
+import com.elhady.lafyuu.feature.auth.presentation.util.ConsumeFlag
 import kotlinx.coroutines.launch
 
 @Composable
@@ -62,47 +52,47 @@ fun LoginScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val googleSignInHelper = remember(context) { GoogleSignInHelper(context) }
 
-    LaunchedEffect(Unit) {
-        viewModel.uiEffect.collectLatest { effect ->
-            when (effect) {
-                LoginUiEffect.NavigateToHome -> onNavigateToHome()
-                LoginUiEffect.NavigateToRegister -> onNavigateToRegister()
-                LoginUiEffect.NavigateToForgotPassword -> onNavigateToForgotPassword()
+    CollectSnackbarMessages(viewModel.snackbarMessages, snackbarHostState)
 
-                is LoginUiEffect.ShowSnackbar -> snackbarHostState.showSnackbar(
-                    visuals = LafyuuSnackBarVisuals(
-                        message = effect.message.asString(context),
-                        type = AlertType.Success
-                    )
-                )
-            }
-        }
-    }
+    ConsumeFlag(
+        flag = uiState.isLoggedIn,
+        onConsumed = { viewModel.onIntent(LoginUiIntent.NavigationHandled) },
+        onFlag = onNavigateToHome
+    )
 
     LoginContent(
         uiState = uiState,
-        onEvent = viewModel::onEvent,
+        snackbarHostState = snackbarHostState,
+        onIntent = viewModel::onIntent,
+        onGoogleSignInClick = {
+            scope.launch {
+                when (val result = googleSignInHelper.getIdToken()) {
+                    is GoogleSignInResult.Success ->
+                        viewModel.onIntent(LoginUiIntent.GoogleIdTokenReceived(result.idToken))
+                    is GoogleSignInResult.Failure ->
+                        viewModel.onIntent(LoginUiIntent.GoogleSignInFailed(result.message))
+                    GoogleSignInResult.Cancelled -> Unit
+                }
+            }
+        },
         onNavigateToRegister = onNavigateToRegister,
-        onNavigateToForgotPassword = onNavigateToForgotPassword,
-        snackbarHostState = snackbarHostState
+        onNavigateToForgotPassword = onNavigateToForgotPassword
     )
 }
 
 @Composable
 private fun LoginContent(
     uiState: LoginUiState,
-    onEvent: (LoginUiEvent) -> Unit,
+    snackbarHostState: SnackbarHostState,
+    onIntent: (LoginUiIntent) -> Unit,
+    onGoogleSignInClick: () -> Unit,
     onNavigateToRegister: () -> Unit,
-    onNavigateToForgotPassword: () -> Unit,
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+    onNavigateToForgotPassword: () -> Unit
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-
-    LafyuuScaffold(
-        snackbarHostState = snackbarHostState
-    ) {
+    LafyuuScaffold(snackbarHostState = snackbarHostState) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -112,15 +102,12 @@ private fun LoginContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Image(
-                painter = painterResource(R.drawable.logo),
-                contentDescription = "Logo",
-            )
+            Image(painter = painterResource(R.drawable.logo), contentDescription = "Logo")
             VerticalSpacerLarge()
             LafyuuText(
                 text = "Welcome to Lafyuu",
                 style = Theme.typography.heading4,
-                color = Theme.color.neutralDark,
+                color = Theme.color.neutralDark
             )
             VerticalSpacerSmall()
             LafyuuText(
@@ -131,7 +118,7 @@ private fun LoginContent(
             )
             EmailTextField(
                 value = uiState.email,
-                onValueChange = { onEvent(LoginUiEvent.EmailChanged(it)) },
+                onValueChange = { onIntent(LoginUiIntent.EmailChanged(it)) },
                 placeholder = "Email",
                 errorMessage = uiState.emailError?.asString(),
                 modifier = Modifier.fillMaxWidth()
@@ -139,79 +126,32 @@ private fun LoginContent(
             VerticalSpacerLarge()
             PasswordTextField(
                 value = uiState.password,
-                onValueChange = { onEvent(LoginUiEvent.PasswordChanged(it)) },
+                onValueChange = { onIntent(LoginUiIntent.PasswordChanged(it)) },
                 placeholder = "Password",
                 errorMessage = uiState.passwordError?.asString(),
                 modifier = Modifier.fillMaxWidth()
             )
-
             VerticalSpacerLarge()
-
             DefaultButton(
                 caption = "Login",
-                onClick = { onEvent(LoginUiEvent.LoginClicked) },
+                onClick = { onIntent(LoginUiIntent.LoginClicked) },
                 isLoading = uiState.isLoading,
                 modifier = Modifier.fillMaxWidth()
             )
-
             VerticalSpacerExtraLarge()
-
             OrDivider()
-
             SocialButton(
                 icon = Google,
                 caption = "Login with Google",
-                onClick = {
-                    scope.launch {
-                        try {
-                            val credentialManager = CredentialManager.create(context)
-                            val googleIdOption = GetGoogleIdOption.Builder()
-                                .setFilterByAuthorizedAccounts(false)
-                                .setServerClientId(NetworkConfig.GOOGLE_WEB_CLIENT_ID)
-                                .setAutoSelectEnabled(false)
-                                .build()
-
-                            val request = GetCredentialRequest.Builder()
-                                .addCredentialOption(googleIdOption)
-                                .build()
-
-                            val result = credentialManager.getCredential(context, request)
-                            val credential = result.credential
-                            if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                                val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
-                                onEvent(LoginUiEvent.GoogleLoginClicked(googleIdTokenCredential.idToken))
-                            }
-                        } catch (e: GetCredentialCancellationException) {
-                            // User cancelled sign-in, do not trigger error
-                        } catch (e: Exception) {
-                            android.util.Log.e("GoogleSignIn", "Credential Manager error: ${e.javaClass.simpleName}", e)
-                            val errorMessage = when (e) {
-                                is androidx.credentials.exceptions.NoCredentialException ->
-                                    "No Google account found on device. Please sign in to a Google account in Android Settings."
-                                is androidx.credentials.exceptions.GetCredentialProviderConfigurationException ->
-                                    "Google Sign-In configuration error. Verify Web Client ID & SHA-1 in Google Cloud Console."
-                                else ->
-                                    e.localizedMessage ?: "Google Sign-In failed (${e.javaClass.simpleName})"
-                            }
-                            snackbarHostState.showSnackbar(
-                                visuals = LafyuuSnackBarVisuals(
-                                    message = errorMessage,
-                                    type = AlertType.Error
-                                )
-                            )
-                        }
-                    }
-                },
+                onClick = onGoogleSignInClick,
                 isLoading = uiState.isLoading,
                 modifier = Modifier.fillMaxWidth()
             )
-
             VerticalSpacerExtraLarge()
-
             LafyuuText(
                 text = "Forgot Password?",
                 style = Theme.typography.largeLinkBold,
-                onClick = onNavigateToForgotPassword,
+                onClick = onNavigateToForgotPassword
             )
             VerticalSpacerMedium()
             Row(
@@ -222,13 +162,12 @@ private fun LoginContent(
                 LafyuuText(
                     text = "Don't have an account? ",
                     style = Theme.typography.mediumTextRegular,
-                    color = Theme.color.neutralGrey,
+                    color = Theme.color.neutralGrey
                 )
                 LafyuuText(
                     text = "Register",
-                    modifier = Modifier.clickable { onNavigateToRegister() },
                     style = Theme.typography.mediumTextBold,
-                    onClick = onNavigateToRegister,
+                    onClick = onNavigateToRegister
                 )
             }
         }
@@ -241,7 +180,9 @@ private fun LoginContentPreview() {
     LafyuuTheme {
         LoginContent(
             uiState = LoginUiState(),
-            onEvent = {},
+            snackbarHostState = remember { SnackbarHostState() },
+            onIntent = {},
+            onGoogleSignInClick = {},
             onNavigateToRegister = {},
             onNavigateToForgotPassword = {}
         )
