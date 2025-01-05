@@ -4,18 +4,18 @@ import com.elhady.lafyuu.core.designsystem.components.element.AlertType
 import com.elhady.lafyuu.core.ui.text.UiText
 
 data class WriteReviewUiState(
-    val productId: String = "",
     val rating: Int = 0,
     val comment: String = "",
     val isLoading: Boolean = false,
-    val error: UiText? = null
+    val isSubmitted: Boolean = false
 )
 
-sealed interface WriteReviewUiEvent {
-    data class RatingChanged(val rating: Int) : WriteReviewUiEvent
-    data class CommentChanged(val comment: String) : WriteReviewUiEvent
-    data object SubmitClicked : WriteReviewUiEvent
-    data object BackClicked : WriteReviewUiEvent
+sealed interface WriteReviewUiIntent {
+    data class RatingChanged(val rating: Int) : WriteReviewUiIntent
+    data class CommentChanged(val comment: String) : WriteReviewUiIntent
+    data object SubmitClicked : WriteReviewUiIntent
+    data object BackClicked : WriteReviewUiIntent
+    data object NavigationHandled : WriteReviewUiIntent
 }
 
 sealed interface WriteReviewUiEffect {
