@@ -1,9 +1,9 @@
 package com.elhady.lafyuu.feature.review.di
 
-import com.elhady.lafyuu.core.network.error.SafeApiCaller
 import com.elhady.lafyuu.feature.review.data.remote.ReviewApi
 import com.elhady.lafyuu.feature.review.data.repository.ReviewRepositoryImpl
 import com.elhady.lafyuu.feature.review.domain.repository.ReviewRepository
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -13,20 +13,15 @@ import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
-object ReviewModule {
+abstract class ReviewModule {
 
-    @Provides
+    @Binds
     @Singleton
-    fun provideReviewApi(retrofit: Retrofit): ReviewApi {
-        return retrofit.create(ReviewApi::class.java)
-    }
+    abstract fun bindReviewRepository(impl: ReviewRepositoryImpl): ReviewRepository
 
-    @Provides
-    @Singleton
-    fun provideReviewRepository(
-        reviewApi: ReviewApi,
-        safeApiCaller: SafeApiCaller
-    ): ReviewRepository {
-        return ReviewRepositoryImpl(reviewApi, safeApiCaller)
+    companion object {
+        @Provides
+        @Singleton
+        fun provideReviewApi(retrofit: Retrofit): ReviewApi = retrofit.create(ReviewApi::class.java)
     }
 }
