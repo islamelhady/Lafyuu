@@ -65,6 +65,7 @@ import com.elhady.lafyuu.feature.profile.presentation.navigateToProfile
 import com.elhady.lafyuu.feature.profile.presentation.profileScreen
 import com.elhady.lafyuu.feature.review.navigation.navigateToReviews
 import com.elhady.lafyuu.feature.review.navigation.navigateToWriteReview
+import com.elhady.lafyuu.feature.review.navigation.popBackWithReviewSubmitted
 import com.elhady.lafyuu.feature.review.navigation.reviewsScreen
 import com.elhady.lafyuu.feature.review.navigation.writeReviewScreen
 import com.elhady.lafyuu.feature.search.presentation.navigateToSearch
@@ -270,6 +271,9 @@ fun MainApp(
         writeReviewScreen(
             onNavigateBack = {
                 navController.popBackStack()
+            },
+            onReviewSubmitted = {
+                navController.popBackWithReviewSubmitted()
             }
         )
 

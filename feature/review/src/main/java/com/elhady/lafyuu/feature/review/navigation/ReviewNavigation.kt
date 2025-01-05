@@ -15,12 +15,19 @@ const val REVIEWS_ROUTE = "$REVIEWS_ROUTE_BASE/{$REVIEWS_ARG}"
 const val WRITE_REVIEW_ROUTE_BASE = "write_review"
 const val WRITE_REVIEW_ROUTE = "$WRITE_REVIEW_ROUTE_BASE/{$REVIEWS_ARG}"
 
+const val REVIEW_SUBMITTED_KEY = "review_submitted"
+
 fun NavController.navigateToReviews(productId: String) {
-    this.navigate("$REVIEWS_ROUTE_BASE/$productId")
+    navigate("$REVIEWS_ROUTE_BASE/$productId")
 }
 
 fun NavController.navigateToWriteReview(productId: String) {
-    this.navigate("$WRITE_REVIEW_ROUTE_BASE/$productId")
+    navigate("$WRITE_REVIEW_ROUTE_BASE/$productId")
+}
+
+fun NavController.popBackWithReviewSubmitted() {
+    previousBackStackEntry?.savedStateHandle?.set(REVIEW_SUBMITTED_KEY, true)
+    popBackStack()
 }
 
 fun NavGraphBuilder.reviewsScreen(
@@ -29,9 +36,7 @@ fun NavGraphBuilder.reviewsScreen(
 ) {
     composable(
         route = REVIEWS_ROUTE,
-        arguments = listOf(
-            navArgument(REVIEWS_ARG) { type = NavType.StringType }
-        )
+        arguments = listOf(navArgument(REVIEWS_ARG) { type = NavType.StringType })
     ) {
         ReviewsRoute(
             onNavigateBack = onNavigateBack,
@@ -41,16 +46,16 @@ fun NavGraphBuilder.reviewsScreen(
 }
 
 fun NavGraphBuilder.writeReviewScreen(
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onReviewSubmitted: () -> Unit
 ) {
     composable(
         route = WRITE_REVIEW_ROUTE,
-        arguments = listOf(
-            navArgument(REVIEWS_ARG) { type = NavType.StringType }
-        )
+        arguments = listOf(navArgument(REVIEWS_ARG) { type = NavType.StringType })
     ) {
         WriteReviewRoute(
-            onNavigateBack = onNavigateBack
+            onNavigateBack = onNavigateBack,
+            onReviewSubmitted = onReviewSubmitted
         )
     }
 }
