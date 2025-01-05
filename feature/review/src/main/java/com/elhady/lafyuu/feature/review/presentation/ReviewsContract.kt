@@ -1,29 +1,32 @@
 package com.elhady.lafyuu.feature.review.presentation
 
-import com.elhady.lafyuu.core.designsystem.components.element.AlertType
+import androidx.compose.runtime.Immutable
 import com.elhady.lafyuu.core.ui.text.UiText
-import com.elhady.lafyuu.feature.review.domain.model.ProductReview
+import com.elhady.lafyuu.feature.review.presentation.model.ReviewUiModel
 
+@Immutable
 data class ReviewsUiState(
     val isLoading: Boolean = false,
-    val productId: String = "",
     val averageRating: Double = 0.0,
     val reviewsCount: Int = 0,
-    val reviews: List<ProductReview> = emptyList(),
+    val reviews: List<ReviewUiModel> = emptyList(),
     val selectedRatingFilter: Int = 0,
+    val showSubmittedMessage: Boolean = false,
     val error: UiText? = null
-)
+) {
+    val visibleReviews: List<ReviewUiModel>
+        get() = if (selectedRatingFilter == 0) reviews else reviews.filter { it.rating == selectedRatingFilter }
+}
 
-sealed interface ReviewsUiEvent {
-    data class LoadReviews(val productId: String) : ReviewsUiEvent
-    data class FilterRating(val rating: Int) : ReviewsUiEvent
-    data object WriteReviewClicked : ReviewsUiEvent
-    data object BackClicked : ReviewsUiEvent
-    data object RetryClicked : ReviewsUiEvent
+sealed interface ReviewsUiIntent {
+    data class FilterRating(val rating: Int) : ReviewsUiIntent
+    data object WriteReviewClicked : ReviewsUiIntent
+    data object BackClicked : ReviewsUiIntent
+    data object RetryClicked : ReviewsUiIntent
+    data object SubmittedMessageShown : ReviewsUiIntent
 }
 
 sealed interface ReviewsUiEffect {
     data object NavigateBack : ReviewsUiEffect
     data class NavigateToWriteReview(val productId: String) : ReviewsUiEffect
-    data class ShowSnackbar(val message: UiText, val type: AlertType = AlertType.Error) : ReviewsUiEffect
 }
