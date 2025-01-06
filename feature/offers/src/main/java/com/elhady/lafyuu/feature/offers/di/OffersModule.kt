@@ -1,9 +1,9 @@
 package com.elhady.lafyuu.feature.offers.di
 
-import com.elhady.lafyuu.core.network.error.SafeApiCaller
 import com.elhady.lafyuu.feature.offers.data.remote.OffersApi
 import com.elhady.lafyuu.feature.offers.data.repository.OffersRepositoryImpl
 import com.elhady.lafyuu.feature.offers.domain.repository.OffersRepository
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -13,20 +13,15 @@ import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
-object OffersModule {
+abstract class OffersModule {
 
-    @Provides
+    @Binds
     @Singleton
-    fun provideOffersApi(retrofit: Retrofit): OffersApi {
-        return retrofit.create(OffersApi::class.java)
-    }
+    abstract fun bindOffersRepository(impl: OffersRepositoryImpl): OffersRepository
 
-    @Provides
-    @Singleton
-    fun provideOffersRepository(
-        offersApi: OffersApi,
-        safeApiCaller: SafeApiCaller
-    ): OffersRepository {
-        return OffersRepositoryImpl(offersApi, safeApiCaller)
+    companion object {
+        @Provides
+        @Singleton
+        fun provideOffersApi(retrofit: Retrofit): OffersApi = retrofit.create(OffersApi::class.java)
     }
 }
