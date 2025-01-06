@@ -2,7 +2,7 @@ package com.elhady.lafyuu.feature.offers.data.repository
 
 import com.elhady.lafyuu.core.common.AppResult
 import com.elhady.lafyuu.core.network.error.SafeApiCaller
-import com.elhady.lafyuu.feature.offers.data.mapper.toDomain
+import com.elhady.lafyuu.feature.offers.data.mapper.toDomainOrNull
 import com.elhady.lafyuu.feature.offers.data.remote.OffersApi
 import com.elhady.lafyuu.feature.offers.domain.model.Offer
 import com.elhady.lafyuu.feature.offers.domain.repository.OffersRepository
@@ -13,6 +13,8 @@ class OffersRepositoryImpl @Inject constructor(
     private val safeApiCaller: SafeApiCaller
 ) : OffersRepository {
 
-    override suspend fun getOffers(): AppResult<List<Offer>> {
-        return safeApiCaller.call { offersApi.getOffers().items.orEmpty().map { it.toDomain() } } }
+    override suspend fun getOffers(): AppResult<List<Offer>> =
+        safeApiCaller.call {
+            offersApi.getOffers().items.orEmpty().mapNotNull { it.toDomainOrNull() }
+        }
 }
