@@ -1,23 +1,22 @@
 package com.elhady.lafyuu.feature.offers.presentation
 
-import com.elhady.lafyuu.core.designsystem.components.element.AlertType
+import androidx.compose.runtime.Immutable
 import com.elhady.lafyuu.core.designsystem.components.element.TabBarItem
 import com.elhady.lafyuu.core.ui.text.UiText
-import com.elhady.lafyuu.feature.offers.domain.model.Offer
+import com.elhady.lafyuu.feature.offers.presentation.model.OfferUiModel
 
+@Immutable
 data class OffersUiState(
     val isLoading: Boolean = false,
-    val offers: List<Offer> = emptyList(),
+    val offers: List<OfferUiModel> = emptyList(),
     val error: UiText? = null
 )
 
-sealed interface OffersUiEvent {
-    data object LoadOffers : OffersUiEvent
-    data object RetryClicked : OffersUiEvent
-    data class BottomTabSelected(val tab: TabBarItem) : OffersUiEvent
+sealed interface OffersUiIntent {
+    data object RetryClicked : OffersUiIntent
+    data class BottomTabSelected(val tab: TabBarItem) : OffersUiIntent
 }
 
 sealed interface OffersUiEffect {
     data class NavigateToTab(val tabRoute: String) : OffersUiEffect
-    data class ShowSnackbar(val message: UiText, val type: AlertType = AlertType.Error) : OffersUiEffect
 }

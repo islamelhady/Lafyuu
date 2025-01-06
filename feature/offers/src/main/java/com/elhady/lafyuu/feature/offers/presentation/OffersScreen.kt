@@ -6,14 +6,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elhady.lafyuu.core.designsystem.components.appbar.SingleTopAppBar
@@ -24,41 +21,30 @@ import com.elhady.lafyuu.core.designsystem.components.element.InfoStateContent
 import com.elhady.lafyuu.core.designsystem.components.element.LafyuuScaffold
 import com.elhady.lafyuu.core.designsystem.components.element.NavigationBottomBar
 import com.elhady.lafyuu.core.designsystem.components.element.defaultTabBarItems
-import com.elhady.lafyuu.core.designsystem.components.other.LafyuuSnackBarVisuals
 import com.elhady.lafyuu.core.designsystem.theme.Theme
+import com.elhady.lafyuu.core.ui.text.asString
+import com.elhady.lafyuu.feature.offers.R
+import com.elhady.lafyuu.feature.offers.presentation.util.CollectEffects
 
 @Composable
 fun OffersRoute(
     onNavigateToTab: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    selectedTab: String = "offer",
+    cartItemCount: Int,
+    selectedTab: String,
     viewModel: OffersViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
 
-    LaunchedEffect(Unit) {
-        viewModel.uiEffect.collect { effect ->
-            when (effect) {
-                is OffersUiEffect.NavigateToTab -> onNavigateToTab(effect.tabRoute)
-                is OffersUiEffect.ShowSnackbar -> {
-                    snackbarHostState.showSnackbar(
-                        visuals = LafyuuSnackBarVisuals(
-                            message = effect.message.asString(context),
-                            type = effect.type
-                        )
-                    )
-                }
-            }
+    CollectEffects(viewModel.uiEffect) { effect ->
+        when (effect) {
+            is OffersUiEffect.NavigateToTab -> onNavigateToTab(effect.tabRoute)
         }
     }
 
     OffersScreen(
         uiState = uiState,
-        snackbarHostState = snackbarHostState,
-        onEvent = viewModel::onEvent,
-        modifier = modifier,
+        onIntent = viewModel::onIntent,
+        cartItemCount = cartItemCount,
         selectedTab = selectedTab
     )
 }
@@ -66,63 +52,66 @@ fun OffersRoute(
 @Composable
 fun OffersScreen(
     uiState: OffersUiState,
-    snackbarHostState: SnackbarHostState,
-    onEvent: (OffersUiEvent) -> Unit,
-    modifier: Modifier = Modifier,
-    selectedTab: String = "offer"
+    onIntent: (OffersUiIntent) -> Unit,
+    cartItemCount: Int,
+    selectedTab: String
 ) {
     LafyuuScaffold(
-        snackbarHostState = snackbarHostState,
         topBar = {
             SingleTopAppBar(
-                title = "Offer",
+                title = stringResource(R.string.offers_title),
                 onLeadingClick = {}
             )
         },
         bottomBar = {
             NavigationBottomBar(
-                tabs = defaultTabBarItems,
+                tabs = defaultTabBarItems.map { tab ->
+                    if (tab.route == "cart") {
+                        tab.copy(badgeCount = cartItemCount.takeIf { it > 0 })
+                    } else {
+                        tab
+                    }
+                },
                 selectedTab = selectedTab,
-                onTabSelected = { onEvent(OffersUiEvent.BottomTabSelected(it)) }
+                onTabSelected = { onIntent(OffersUiIntent.BottomTabSelected(it)) }
             )
         }
     ) {
         when {
-            uiState.isLoading && uiState.offers.isEmpty() -> {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center),
-                    color = Theme.color.blue
-                )
-            }
+            uiState.isLoading && uiState.offers.isEmpty() -> CircularProgressIndicator(
+                modifier = Modifier.align(Alignment.Center),
+                color = Theme.color.blue
+            )
 
-            uiState.offers.isEmpty() -> {
-                InfoStateContent(
-                    errorMessage = "No offers available",
-                    onRetryClick = { onEvent(OffersUiEvent.RetryClicked) },
-                    errorType = AlertType.Warning,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            }
+            uiState.error != null && uiState.offers.isEmpty() -> InfoStateContent(
+                errorMessage = uiState.error.asString(),
+                onRetryClick = { onIntent(OffersUiIntent.RetryClicked) },
+                errorType = AlertType.Error,
+                modifier = Modifier.align(Alignment.Center)
+            )
 
-            else -> {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = Theme.space.large),
-                    verticalArrangement = Arrangement.spacedBy(Theme.space.large)
-                ) {
-                    item {
-                        InformationCard(
-                            information = "Use \"MEGSL\" Coupon For \nGet 90% off"
-                        )
-                    }
-                    items(uiState.offers, key = { it.id }) { offer ->
-                        Banner(
-                            title = offer.name,
-                            subtitle = offer.description ?: "50% Off",
-                            imageUrl = offer.coverUrl,
-                        )
-                    }
+            uiState.offers.isEmpty() -> InfoStateContent(
+                errorMessage = stringResource(R.string.offers_empty),
+                onRetryClick = { onIntent(OffersUiIntent.RetryClicked) },
+                errorType = AlertType.Warning,
+                modifier = Modifier.align(Alignment.Center)
+            )
+
+            else -> LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = Theme.space.large),
+                verticalArrangement = Arrangement.spacedBy(Theme.space.large)
+            ) {
+                item {
+                    InformationCard(information = stringResource(R.string.offers_coupon_promo))
+                }
+                items(uiState.offers, key = { it.id }) { offer ->
+                    Banner(
+                        title = offer.title,
+                        subtitle = offer.subtitle,
+                        imageUrl = offer.imageUrl
+                    )
                 }
             }
         }

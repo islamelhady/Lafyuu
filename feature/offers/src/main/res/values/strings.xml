@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offers_title">Offer</string>
+    <string name="offers_empty">No offers available</string>
+    <string name="offers_coupon_promo">Use \"MEGSL\" Coupon For \nGet 90% off</string>
+</resources>

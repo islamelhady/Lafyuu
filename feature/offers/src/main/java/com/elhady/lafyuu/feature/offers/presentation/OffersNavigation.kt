@@ -8,16 +8,18 @@ import androidx.navigation.compose.composable
 const val OFFERS_ROUTE = "offer"
 
 fun NavController.navigateToOffers(navOptions: NavOptions? = null) {
-    this.navigate(OFFERS_ROUTE, navOptions)
+    navigate(OFFERS_ROUTE, navOptions)
 }
 
 fun NavGraphBuilder.offersScreen(
     onNavigateToTab: (String) -> Unit,
-    selectedTab: String = "offer"
+    cartItemCount: Int,
+    selectedTab: String = OFFERS_ROUTE
 ) {
     composable(route = OFFERS_ROUTE) {
         OffersRoute(
             onNavigateToTab = onNavigateToTab,
+            cartItemCount = cartItemCount,
             selectedTab = selectedTab
         )
     }

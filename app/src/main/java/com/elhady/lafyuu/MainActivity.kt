@@ -194,7 +194,8 @@ fun MainApp(
 
         offersScreen(
             onNavigateToTab = onNavigateToTab,
-            selectedTab = selectedTab
+            selectedTab = selectedTab,
+            cartItemCount = cartItemCount
         )
 
         categoriesScreen(
