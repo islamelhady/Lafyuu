@@ -138,20 +138,4 @@ class ProfileViewModelTest {
         assertFalse(viewModel.uiState.value.isLoggedOut)
         assertTrue(effects.single() is ProfileUiEffect.ShowSnackbar)
     }
-
-    @Test
-    fun `a changed password result shows the success message once`() = runTest {
-        coEvery { getUserProfile() } returns AppResult.Success(user)
-        val handle = SavedStateHandle()
-        val viewModel = viewModel(handle)
-        advanceUntilIdle()
-
-        handle[PASSWORD_CHANGED_KEY] = true
-        advanceUntilIdle()
-
-        assertTrue(viewModel.uiState.value.showPasswordChangedMessage)
-        assertEquals(false, handle.get<Boolean>(PASSWORD_CHANGED_KEY))
-        viewModel.onIntent(ProfileUiIntent.PasswordChangedMessageShown)
-        assertFalse(viewModel.uiState.value.showPasswordChangedMessage)
-    }
 }

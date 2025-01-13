@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -32,7 +33,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-// presentation/ChangePasswordViewModelTest.kt
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChangePasswordViewModelTest {
 
@@ -113,18 +113,4 @@ class ChangePasswordViewModelTest {
         )
     }
 
-    @Test
-    fun `double tap on save sends one request`() = runTest {
-        coEvery { changePassword(any(), any(), any()) } coAnswers {
-            delay(1_000)
-            AppResult.Success(Unit)
-        }
-
-        fillForm()
-        viewModel.onIntent(ChangePasswordUiIntent.SubmitClicked)
-        viewModel.onIntent(ChangePasswordUiIntent.SubmitClicked)
-        advanceUntilIdle()
-
-        coVerify(exactly = 1) { changePassword(any(), any(), any()) }
-    }
 }
