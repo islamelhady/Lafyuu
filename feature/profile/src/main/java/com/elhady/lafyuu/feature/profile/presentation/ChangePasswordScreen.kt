@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -14,8 +15,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elhady.lafyuu.core.designsystem.components.appbar.SingleTopAppBar
@@ -26,37 +29,45 @@ import com.elhady.lafyuu.core.designsystem.components.text.LafyuuText
 import com.elhady.lafyuu.core.designsystem.components.textfield.LafyuuFieldState
 import com.elhady.lafyuu.core.designsystem.components.textfield.PasswordTextField
 import com.elhady.lafyuu.core.designsystem.theme.Theme
+import com.elhady.lafyuu.core.ui.text.UiText
 import com.elhady.lafyuu.core.ui.text.asString
+import com.elhady.lafyuu.feature.profile.R
+import com.elhady.lafyuu.feature.profile.presentation.util.CollectEffects
 
 @Composable
 fun ChangePasswordRoute(
     onNavigateBack: () -> Unit,
+    onPasswordChanged: () -> Unit,
     viewModel: ChangePasswordViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val currentOnPasswordChanged by rememberUpdatedState(onPasswordChanged)
 
-    LaunchedEffect(Unit) {
-        viewModel.uiEffect.collect { effect ->
-            when (effect) {
-                ChangePasswordUiEffect.NavigateBack -> onNavigateBack()
-                is ChangePasswordUiEffect.ShowSnackbar -> {
-                    snackbarHostState.showSnackbar(
-                        visuals = LafyuuSnackBarVisuals(
-                            message = effect.message.asString(context),
-                            type = effect.type
-                        )
-                    )
-                }
-            }
+    CollectEffects(viewModel.uiEffect) { effect ->
+        when (effect) {
+            ChangePasswordUiEffect.NavigateBack -> onNavigateBack()
+            is ChangePasswordUiEffect.ShowSnackbar -> snackbarHostState.showSnackbar(
+                visuals = LafyuuSnackBarVisuals(
+                    message = effect.message.asString(context),
+                    type = effect.type
+                )
+            )
+        }
+    }
+
+    LaunchedEffect(uiState.isPasswordChanged) {
+        if (uiState.isPasswordChanged) {
+            currentOnPasswordChanged()
+            viewModel.onIntent(ChangePasswordUiIntent.NavigationHandled)
         }
     }
 
     ChangePasswordScreen(
         uiState = uiState,
         snackbarHostState = snackbarHostState,
-        onEvent = viewModel::onEvent,
+        onIntent = viewModel::onIntent
     )
 }
 
@@ -64,15 +75,15 @@ fun ChangePasswordRoute(
 fun ChangePasswordScreen(
     uiState: ChangePasswordUiState,
     snackbarHostState: SnackbarHostState,
-    onEvent: (ChangePasswordUiEvent) -> Unit,
+    onIntent: (ChangePasswordUiIntent) -> Unit
 ) {
     LafyuuScaffold(
         snackbarHostState = snackbarHostState,
         topBar = {
             SingleTopAppBar(
-                title = "Change Password",
+                title = stringResource(R.string.change_password_title),
                 leadingIcon = Left,
-                onLeadingClick = { onEvent(ChangePasswordUiEvent.BackClicked) }
+                onLeadingClick = { onIntent(ChangePasswordUiIntent.BackClicked) }
             )
         },
         bottomBar = {
@@ -83,9 +94,9 @@ fun ChangePasswordScreen(
                     .padding(Theme.space.large)
             ) {
                 DefaultButton(
-                    caption = "Save",
+                    caption = stringResource(R.string.change_password_save),
                     isLoading = uiState.isLoading,
-                    onClick = { onEvent(ChangePasswordUiEvent.SubmitClicked) },
+                    onClick = { onIntent(ChangePasswordUiIntent.SubmitClicked) },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -95,47 +106,52 @@ fun ChangePasswordScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(Theme.space.large)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .imePadding(),
             verticalArrangement = Arrangement.spacedBy(Theme.space.medium)
         ) {
-            LafyuuText(
-                text = "Old Password",
-                style = Theme.typography.heading5,
-                color = Theme.color.neutralDark,
-            )
-            PasswordTextField(
+            PasswordField(
+                label = stringResource(R.string.change_password_old),
                 value = uiState.currentPassword,
-                onValueChange = { onEvent(ChangePasswordUiEvent.CurrentPasswordChanged(it)) },
-                placeholder = "Old Password",
-                state = if (uiState.error != null) LafyuuFieldState.Error else LafyuuFieldState.Default,
-                errorMessage = uiState.error?.asString(),
-                modifier = Modifier.padding(bottom = Theme.space.extraLarge)
+                error = uiState.currentPasswordError,
+                onValueChange = { onIntent(ChangePasswordUiIntent.CurrentPasswordChanged(it)) }
             )
-            LafyuuText(
-                text = "New Password",
-                style = Theme.typography.heading5,
-                color = Theme.color.neutralDark,
-            )
-            PasswordTextField(
+            PasswordField(
+                label = stringResource(R.string.change_password_new),
                 value = uiState.newPassword,
-                onValueChange = { onEvent(ChangePasswordUiEvent.NewPasswordChanged(it)) },
-                placeholder = "New Password",
-                state = if (uiState.error != null) LafyuuFieldState.Error else LafyuuFieldState.Default,
-                errorMessage = uiState.error?.asString(),
-                modifier = Modifier.padding(bottom = Theme.space.extraLarge)
+                error = uiState.newPasswordError,
+                onValueChange = { onIntent(ChangePasswordUiIntent.NewPasswordChanged(it)) }
             )
-            LafyuuText(
-                text = "New Password Again",
-                style = Theme.typography.heading5,
-                color = Theme.color.neutralDark,
-            )
-            PasswordTextField(
+            PasswordField(
+                label = stringResource(R.string.change_password_new_again),
                 value = uiState.confirmNewPassword,
-                onValueChange = { onEvent(ChangePasswordUiEvent.ConfirmNewPasswordChanged(it)) },
-                placeholder = "New Password Again",
-                state = if (uiState.error != null) LafyuuFieldState.Error else LafyuuFieldState.Default,
-                errorMessage = uiState.error?.asString()
+                error = uiState.confirmPasswordError,
+                onValueChange = { onIntent(ChangePasswordUiIntent.ConfirmNewPasswordChanged(it)) }
             )
         }
+    }
+}
+
+@Composable
+private fun PasswordField(
+    label: String,
+    value: String,
+    error: UiText?,
+    onValueChange: (String) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Theme.space.medium)) {
+        LafyuuText(
+            text = label,
+            style = Theme.typography.heading5,
+            color = Theme.color.neutralDark
+        )
+        PasswordTextField(
+            value = value,
+            onValueChange = onValueChange,
+            placeholder = label,
+            state = if (error != null) LafyuuFieldState.Error else LafyuuFieldState.Default,
+            errorMessage = error?.asString(),
+            modifier = Modifier.padding(bottom = Theme.space.large)
+        )
     }
 }
