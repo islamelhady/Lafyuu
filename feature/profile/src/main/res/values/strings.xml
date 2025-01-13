@@ -1,7 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Account -->
+    <string name="account_title">Account</string>
+    <string name="account_profile">Profile</string>
+    <string name="account_order">Order</string>
+    <string name="account_address">Address</string>
+    <string name="account_payment">Payment</string>
     <string name="payment_feature_is_coming_soon">Payment feature is coming soon</string>
+
+    <!-- Profile -->
+    <string name="profile_title">Profile</string>
+    <string name="profile_change_password">Change Password</string>
+    <string name="profile_logout">Logout</string>
+    <string name="profile_logout_confirm_title">Logout</string>
+    <string name="profile_logout_confirm_message">Are you sure you want to log out?</string>
+    <string name="profile_cancel">Cancel</string>
     <string name="password_changed_successfully">Password changed successfully</string>
-    <string name="please_fill_all_fields">Please fill all fields</string>
+
+    <!-- Change password -->
+    <string name="change_password_title">Change Password</string>
+    <string name="change_password_old">Old Password</string>
+    <string name="change_password_new">New Password</string>
+    <string name="change_password_new_again">New Password Again</string>
+    <string name="change_password_save">Save</string>
+    <string name="change_password_current_required">Enter your current password</string>
+    <string name="change_password_new_required">Enter a new password</string>
+    <string name="change_password_too_short">Password must be at least 8 characters</string>
+    <string name="change_password_missing_digit">Password must contain at least one digit</string>
+    <string name="change_password_missing_uppercase">Password must contain at least one uppercase letter</string>
+    <string name="change_password_missing_lowercase">Password must contain at least one lowercase letter</string>
+    <string name="change_password_missing_special">Password must contain at least one special character</string>
+    <string name="change_password_same_as_current">The new password must be different from the current one</string>
+    <string name="change_password_confirm_required">Confirm your new password</string>
     <string name="new_passwords_do_not_match">New passwords do not match</string>
 </resources>

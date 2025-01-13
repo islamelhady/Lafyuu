@@ -62,6 +62,7 @@ import com.elhady.lafyuu.feature.profile.presentation.accountScreen
 import com.elhady.lafyuu.feature.profile.presentation.changePasswordScreen
 import com.elhady.lafyuu.feature.profile.presentation.navigateToChangePassword
 import com.elhady.lafyuu.feature.profile.presentation.navigateToProfile
+import com.elhady.lafyuu.feature.profile.presentation.popBackWithPasswordChanged
 import com.elhady.lafyuu.feature.profile.presentation.profileScreen
 import com.elhady.lafyuu.feature.review.navigation.navigateToReviews
 import com.elhady.lafyuu.feature.review.navigation.navigateToWriteReview
@@ -357,7 +358,8 @@ fun MainApp(
                 navController.navigateToAddress()
             },
             onNavigateToTab = onNavigateToTab,
-            selectedTab = selectedTab
+            selectedTab = selectedTab,
+            cartItemCount = cartItemCount
         )
 
         addressScreen(
@@ -410,6 +412,9 @@ fun MainApp(
         changePasswordScreen(
             onNavigateBack = {
                 navController.popBackStack()
+            },
+            onPasswordChanged = {
+                navController.popBackWithPasswordChanged()
             }
         )
     }
