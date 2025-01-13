@@ -9,16 +9,23 @@ const val ACCOUNT_ROUTE = "account"
 const val PROFILE_ROUTE = "profile"
 const val CHANGE_PASSWORD_ROUTE = "change_password"
 
+const val PASSWORD_CHANGED_KEY = "password_changed"
+
 fun NavController.navigateToAccount(navOptions: NavOptions? = null) {
-    this.navigate(ACCOUNT_ROUTE, navOptions)
+    navigate(ACCOUNT_ROUTE, navOptions)
 }
 
 fun NavController.navigateToProfile(navOptions: NavOptions? = null) {
-    this.navigate(PROFILE_ROUTE, navOptions)
+    navigate(PROFILE_ROUTE, navOptions)
 }
 
 fun NavController.navigateToChangePassword(navOptions: NavOptions? = null) {
-    this.navigate(CHANGE_PASSWORD_ROUTE, navOptions)
+    navigate(CHANGE_PASSWORD_ROUTE, navOptions)
+}
+
+fun NavController.popBackWithPasswordChanged() {
+    previousBackStackEntry?.savedStateHandle?.set(PASSWORD_CHANGED_KEY, true)
+    popBackStack()
 }
 
 fun NavGraphBuilder.accountScreen(
@@ -26,7 +33,8 @@ fun NavGraphBuilder.accountScreen(
     onNavigateToOrders: () -> Unit,
     onNavigateToAddress: () -> Unit,
     onNavigateToTab: (String) -> Unit,
-    selectedTab: String = "account"
+    cartItemCount: Int,
+    selectedTab: String = ACCOUNT_ROUTE
 ) {
     composable(route = ACCOUNT_ROUTE) {
         AccountRoute(
@@ -34,6 +42,7 @@ fun NavGraphBuilder.accountScreen(
             onNavigateToOrders = onNavigateToOrders,
             onNavigateToAddress = onNavigateToAddress,
             onNavigateToTab = onNavigateToTab,
+            cartItemCount = cartItemCount,
             selectedTab = selectedTab
         )
     }
@@ -54,11 +63,13 @@ fun NavGraphBuilder.profileScreen(
 }
 
 fun NavGraphBuilder.changePasswordScreen(
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onPasswordChanged: () -> Unit
 ) {
     composable(route = CHANGE_PASSWORD_ROUTE) {
         ChangePasswordRoute(
-            onNavigateBack = onNavigateBack
+            onNavigateBack = onNavigateBack,
+            onPasswordChanged = onPasswordChanged
         )
     }
 }
