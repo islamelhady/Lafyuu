@@ -1,6 +1,7 @@
 package com.elhady.lafyuu.feature.profile.domain.usecase.data.repository
 
 import com.elhady.lafyuu.core.common.AppResult
+import com.elhady.lafyuu.core.common.session.SessionCleanup
 import com.elhady.lafyuu.core.database.repository.FavoritesRepository
 import com.elhady.lafyuu.core.datastore.LafyuuDataStore
 import com.elhady.lafyuu.core.network.error.SafeApiCaller
@@ -28,8 +29,12 @@ class ProfileRepositoryImplTest {
             AppResult.Success((firstArg() as suspend () -> Any).invoke())
         }
     }
+    private val cleanup: SessionCleanup = mockk(relaxed = true)
+    private val failingCleanup: SessionCleanup = mockk {
+        coEvery { clear() } throws IllegalStateException("boom")
+    }
     private val repository =
-        ProfileRepositoryImpl(profileApi, safeApiCaller, dataStore, favoritesRepository)
+        ProfileRepositoryImpl(profileApi, safeApiCaller, dataStore, favoritesRepository, setOf(failingCleanup, cleanup))
 
     @Test
     fun `getUserProfile maps the response`() = runTest {
@@ -63,6 +68,17 @@ class ProfileRepositoryImplTest {
         val result = repository.logout()
 
         assertTrue(result is AppResult.Success)
+        coVerify(exactly = 1) { dataStore.clearSession() }
+    }
+
+    @Test
+    fun `logout runs every cleanup even if one fails`() = runTest {
+        coEvery { profileApi.logout() } returns Response.success(Unit)
+
+        val result = repository.logout()
+
+        assertTrue(result is AppResult.Success)
+        coVerify(exactly = 1) { cleanup.clear() }
         coVerify(exactly = 1) { dataStore.clearSession() }
     }
 }

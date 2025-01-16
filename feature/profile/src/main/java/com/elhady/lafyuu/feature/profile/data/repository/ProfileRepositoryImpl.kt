@@ -1,6 +1,7 @@
 package com.elhady.lafyuu.feature.profile.data.repository
 
 import com.elhady.lafyuu.core.common.AppResult
+import com.elhady.lafyuu.core.common.session.SessionCleanup
 import com.elhady.lafyuu.core.database.repository.FavoritesRepository
 import com.elhady.lafyuu.core.datastore.LafyuuDataStore
 import com.elhady.lafyuu.core.network.error.SafeApiCaller
@@ -18,7 +19,8 @@ class ProfileRepositoryImpl @Inject constructor(
     private val profileApi: ProfileApi,
     private val safeApiCaller: SafeApiCaller,
     private val dataStore: LafyuuDataStore,
-    private val favoritesRepository: FavoritesRepository
+    private val favoritesRepository: FavoritesRepository,
+    private val sessionCleanups: Set<@JvmSuppressWildcards SessionCleanup>
 ) : ProfileRepository {
 
     override suspend fun getUserProfile(): AppResult<User> =
@@ -39,22 +41,20 @@ class ProfileRepositoryImpl @Inject constructor(
             )
         }
 
-    /**
-     * The server call is best effort (offline or an expired token must not block logging out).
-     * The local session is always cleared, even if this coroutine is cancelled meanwhile.
-     */
     override suspend fun logout(): AppResult<Unit> {
         try {
             profileApi.logout()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            // ignored on purpose, see above
+            // best effort: offline or an expired token must not block logging out
         }
         return withContext(NonCancellable) {
             safeApiCaller.call {
                 dataStore.clearSession()
                 favoritesRepository.clearFavorites()
+                // one failing cleanup must not stop the others
+                sessionCleanups.forEach { cleanup -> runCatching { cleanup.clear() } }
             }
         }
     }

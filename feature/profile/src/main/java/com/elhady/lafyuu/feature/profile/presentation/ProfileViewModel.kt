@@ -57,7 +57,6 @@ class ProfileViewModel @Inject constructor(
             ProfileUiIntent.LogoutConfirmed -> performLogout()
             ProfileUiIntent.PasswordChangedMessageShown ->
                 _uiState.update { it.copy(showPasswordChangedMessage = false) }
-            ProfileUiIntent.NavigationHandled -> _uiState.update { it.copy(isLoggedOut = false) }
         }
     }
 
@@ -81,8 +80,8 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(showLogoutConfirmation = false, isLoggingOut = true) }
             when (val result = logout()) {
-                is AppResult.Success ->
-                    _uiState.update { it.copy(isLoggingOut = false, isLoggedOut = true) }
+                // The cleared session makes MainViewModel swap the whole navigation tree to the login flow
+                is AppResult.Success -> _uiState.update { it.copy(isLoggingOut = false) }
                 is AppResult.Failure -> {
                     _uiState.update { it.copy(isLoggingOut = false) }
                     _uiEffect.emit(ProfileUiEffect.ShowSnackbar(result.error.toUiText()))

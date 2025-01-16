@@ -16,6 +16,7 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -23,6 +24,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -71,7 +73,7 @@ class ProfileViewModelTest {
         val viewModel = viewModel()
         advanceUntilIdle()
 
-        assertEquals(UserUiModel("Islam", "a@b.com"), viewModel.uiState.value.user)
+        assertEquals(UserUiModel("Islam", "a@b.com", null), viewModel.uiState.value.user)
         assertFalse(viewModel.uiState.value.isLoading)
     }
 
@@ -108,21 +110,26 @@ class ProfileViewModelTest {
     }
 
     @Test
-    fun `confirmed logout marks the state as logged out`() = runTest {
+    fun `confirmed logout calls the use case once and stops the spinner`() = runTest {
         coEvery { getUserProfile() } returns AppResult.Success(user)
-        coEvery { logout() } returns AppResult.Success(Unit)
+        coEvery { logout() } coAnswers {
+            delay(1_000)
+            AppResult.Success(Unit)
+        }
         val viewModel = viewModel()
         advanceUntilIdle()
 
         viewModel.onIntent(ProfileUiIntent.LogoutClicked)
         viewModel.onIntent(ProfileUiIntent.LogoutConfirmed)
+        runCurrent()
+        viewModel.onIntent(ProfileUiIntent.LogoutConfirmed) // second tap while logging out
         advanceUntilIdle()
 
-        assertTrue(viewModel.uiState.value.isLoggedOut)
+        coVerify(exactly = 1) { logout() }
         assertFalse(viewModel.uiState.value.isLoggingOut)
-        viewModel.onIntent(ProfileUiIntent.NavigationHandled)
-        assertFalse(viewModel.uiState.value.isLoggedOut)
+        assertFalse(viewModel.uiState.value.showLogoutConfirmation)
     }
+
 
     @Test
     fun `failed logout shows a snackbar and stays on the screen`() = runTest {
@@ -135,7 +142,7 @@ class ProfileViewModelTest {
         viewModel.onIntent(ProfileUiIntent.LogoutConfirmed)
         advanceUntilIdle()
 
-        assertFalse(viewModel.uiState.value.isLoggedOut)
+        assertFalse(viewModel.uiState.value.isLoggingOut)
         assertTrue(effects.single() is ProfileUiEffect.ShowSnackbar)
     }
 }

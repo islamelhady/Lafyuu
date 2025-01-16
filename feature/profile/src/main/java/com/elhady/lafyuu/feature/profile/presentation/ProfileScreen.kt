@@ -24,15 +24,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.SubcomposeAsyncImage
 import com.elhady.lafyuu.core.designsystem.components.appbar.SingleTopAppBar
 import com.elhady.lafyuu.core.designsystem.components.element.AlertType
 import com.elhady.lafyuu.core.designsystem.components.element.InfoStateContent
@@ -52,7 +53,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun ProfileRoute(
     onNavigateToChangePassword: () -> Unit,
-    onNavigateToLogin: () -> Unit,
     onNavigateBack: () -> Unit,
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
@@ -61,7 +61,6 @@ fun ProfileRoute(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val passwordChangedMessage = stringResource(R.string.password_changed_successfully)
-    val currentOnNavigateToLogin by rememberUpdatedState(onNavigateToLogin)
 
     CollectEffects(viewModel.uiEffect) { effect ->
         when (effect) {
@@ -85,13 +84,6 @@ fun ProfileRoute(
                     visuals = LafyuuSnackBarVisuals(message = passwordChangedMessage, type = AlertType.Success)
                 )
             }
-        }
-    }
-
-    LaunchedEffect(uiState.isLoggedOut) {
-        if (uiState.isLoggedOut) {
-            currentOnNavigateToLogin()
-            viewModel.onIntent(ProfileUiIntent.NavigationHandled)
         }
     }
 
@@ -179,20 +171,7 @@ private fun ProfileContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Theme.space.medium)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(60.dp)
-                        .clip(CircleShape)
-                        .background(Theme.color.blue.copy(alpha = 0.1f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = User,
-                        contentDescription = null,
-                        tint = Theme.color.blue,
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
+                ProfileAvatar(avatarUrl = it.avatarUrl)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     LafyuuText(
                         text = it.fullName,
@@ -230,6 +209,40 @@ private fun ProfileContent(
                 onClick = { onIntent(ProfileUiIntent.LogoutClicked) },
                 leadingIcon = Icons.AutoMirrored.Filled.Logout,
                 leadingIconTint = Theme.color.error
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProfileAvatar(avatarUrl: String?) {
+    val fallback: @Composable () -> Unit = {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Theme.color.blue.copy(alpha = 0.1f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = User,
+                contentDescription = null,
+                tint = Theme.color.blue,
+                modifier = Modifier.size(32.dp)
+            )
+        }
+    }
+
+    Box(modifier = Modifier.size(60.dp).clip(CircleShape)) {
+        if (avatarUrl == null) {
+            fallback()
+        } else {
+            SubcomposeAsyncImage(
+                model = avatarUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+                loading = { fallback() },
+                error = { fallback() }
             )
         }
     }

@@ -12,7 +12,6 @@ data class ProfileUiState(
     val error: UiText? = null,
     val showLogoutConfirmation: Boolean = false,
     val isLoggingOut: Boolean = false,
-    val isLoggedOut: Boolean = false,
     val showPasswordChangedMessage: Boolean = false
 )
 
@@ -24,7 +23,6 @@ sealed interface ProfileUiIntent {
     data object LogoutConfirmed : ProfileUiIntent
     data object LogoutDismissed : ProfileUiIntent
     data object PasswordChangedMessageShown : ProfileUiIntent
-    data object NavigationHandled : ProfileUiIntent
 }
 
 sealed interface ProfileUiEffect {
