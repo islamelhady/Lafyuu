@@ -401,11 +401,6 @@ fun MainApp(
             },
             onNavigateToChangePassword = {
                 navController.navigateToChangePassword()
-            },
-            onNavigateToLogin = {
-                navController.navigate(AUTH_GRAPH_ROUTE) {
-                    popUpTo(navController.graph.startDestinationId) { inclusive = true }
-                }
             }
         )
 

@@ -1,20 +1,18 @@
 package com.elhady.lafyuu.feature.auth.domain.validator
 
+import com.elhady.lafyuu.core.common.validation.PasswordPolicy
+import com.elhady.lafyuu.core.common.validation.PasswordViolation
 import com.elhady.lafyuu.feature.auth.domain.model.ValidationResult
 import javax.inject.Inject
 
 class ValidatePassword @Inject constructor() {
-    operator fun invoke(password: String): ValidationResult = when {
-        password.isBlank() -> ValidationResult.Error.PasswordRequired
-        password.length < MIN_LENGTH -> ValidationResult.Error.PasswordTooShort
-        !password.any { it.isDigit() } -> ValidationResult.Error.PasswordMissingDigit
-        !password.any { it.isUpperCase() } -> ValidationResult.Error.PasswordMissingUppercase
-        !password.any { it.isLowerCase() } -> ValidationResult.Error.PasswordMissingLowercase
-        !password.any { !it.isLetterOrDigit() } -> ValidationResult.Error.PasswordMissingSpecialChar
-        else -> ValidationResult.Success
-    }
-
-    companion object {
-        const val MIN_LENGTH = 8
+    operator fun invoke(password: String): ValidationResult = when (PasswordPolicy.firstViolation(password)) {
+        null -> ValidationResult.Success
+        PasswordViolation.Blank -> ValidationResult.Error.PasswordRequired
+        PasswordViolation.TooShort -> ValidationResult.Error.PasswordTooShort
+        PasswordViolation.MissingDigit -> ValidationResult.Error.PasswordMissingDigit
+        PasswordViolation.MissingUppercase -> ValidationResult.Error.PasswordMissingUppercase
+        PasswordViolation.MissingLowercase -> ValidationResult.Error.PasswordMissingLowercase
+        PasswordViolation.MissingSpecialChar -> ValidationResult.Error.PasswordMissingSpecialChar
     }
 }

@@ -59,6 +59,8 @@ class CartRepositoryImpl @Inject constructor(
         }.also { if (it is AppResult.Success) _cartFlow.value = it.data }
     }
 
+    suspend fun clearCache() = mutex.withLock { _cartFlow.value = null }
+
     private suspend fun fetchCartUnlocked(): AppResult<Cart> =
         safeApiCaller.call { cartApi.getCart().toDomain() }
             .also { if (it is AppResult.Success) _cartFlow.value = it.data }
