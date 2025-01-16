@@ -41,6 +41,7 @@ dependencies {
 
     implementation(libs.retrofit.core)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.coil.compose)
 
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)

@@ -50,13 +50,11 @@ fun NavGraphBuilder.accountScreen(
 
 fun NavGraphBuilder.profileScreen(
     onNavigateToChangePassword: () -> Unit,
-    onNavigateToLogin: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
     composable(route = PROFILE_ROUTE) {
         ProfileRoute(
             onNavigateToChangePassword = onNavigateToChangePassword,
-            onNavigateToLogin = onNavigateToLogin,
             onNavigateBack = onNavigateBack
         )
     }
