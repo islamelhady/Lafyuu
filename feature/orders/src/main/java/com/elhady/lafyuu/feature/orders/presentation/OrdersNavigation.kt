@@ -8,15 +8,16 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 
 const val ORDERS_ROUTE = "orders"
+const val ORDER_ID_ARG = "orderId"
 const val ORDER_DETAILS_ROUTE_BASE = "order_details"
-const val ORDER_DETAILS_ROUTE = "$ORDER_DETAILS_ROUTE_BASE/{orderId}"
+const val ORDER_DETAILS_ROUTE = "$ORDER_DETAILS_ROUTE_BASE/{$ORDER_ID_ARG}"
 
 fun NavController.navigateToOrders(navOptions: NavOptions? = null) {
-    this.navigate(ORDERS_ROUTE, navOptions)
+    navigate(ORDERS_ROUTE, navOptions)
 }
 
 fun NavController.navigateToOrderDetails(orderId: String, navOptions: NavOptions? = null) {
-    this.navigate("$ORDER_DETAILS_ROUTE_BASE/$orderId", navOptions)
+    navigate("$ORDER_DETAILS_ROUTE_BASE/$orderId", navOptions)
 }
 
 fun NavGraphBuilder.ordersScreen(
@@ -31,17 +32,11 @@ fun NavGraphBuilder.ordersScreen(
     }
 }
 
-fun NavGraphBuilder.orderDetailsScreen(
-    onNavigateBack: () -> Unit
-) {
+fun NavGraphBuilder.orderDetailsScreen(onNavigateBack: () -> Unit) {
     composable(
         route = ORDER_DETAILS_ROUTE,
-        arguments = listOf(
-            navArgument("orderId") { type = NavType.StringType }
-        )
+        arguments = listOf(navArgument(ORDER_ID_ARG) { type = NavType.StringType })
     ) {
-        OrderDetailsRoute(
-            onNavigateBack = onNavigateBack
-        )
+        OrderDetailsRoute(onNavigateBack = onNavigateBack)
     }
 }

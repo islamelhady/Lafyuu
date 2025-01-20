@@ -1,20 +1,23 @@
 package com.elhady.lafyuu.feature.orders.presentation
 
+import androidx.compose.runtime.Immutable
 import com.elhady.lafyuu.core.designsystem.components.element.AlertType
 import com.elhady.lafyuu.core.ui.text.UiText
-import com.elhady.lafyuu.feature.orders.domain.model.OrderSummary
+import com.elhady.lafyuu.feature.orders.presentation.model.OrderUiModel
 
+@Immutable
 data class OrdersUiState(
     val isLoading: Boolean = false,
-    val orders: List<OrderSummary> = emptyList(),
+    val isRefreshing: Boolean = false,
+    val orders: List<OrderUiModel> = emptyList(),
     val error: UiText? = null
 )
 
-sealed interface OrdersUiEvent {
-    data object LoadOrders : OrdersUiEvent
-    data class SelectOrder(val orderId: String) : OrdersUiEvent
-    data object BackClicked : OrdersUiEvent
-    data object RetryClicked : OrdersUiEvent
+sealed interface OrdersUiIntent {
+    data class SelectOrder(val orderId: String) : OrdersUiIntent
+    data object BackClicked : OrdersUiIntent
+    data object RetryClicked : OrdersUiIntent
+    data object Refresh : OrdersUiIntent
 }
 
 sealed interface OrdersUiEffect {
