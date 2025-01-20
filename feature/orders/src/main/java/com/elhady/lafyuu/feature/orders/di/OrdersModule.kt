@@ -1,9 +1,9 @@
 package com.elhady.lafyuu.feature.orders.di
 
-import com.elhady.lafyuu.core.network.error.SafeApiCaller
 import com.elhady.lafyuu.feature.orders.data.remote.OrdersApi
 import com.elhady.lafyuu.feature.orders.data.repository.OrdersRepositoryImpl
 import com.elhady.lafyuu.feature.orders.domain.repository.OrdersRepository
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -13,20 +13,15 @@ import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
-object OrdersModule {
+abstract class OrdersModule {
 
-    @Provides
+    @Binds
     @Singleton
-    fun provideOrdersApi(retrofit: Retrofit): OrdersApi {
-        return retrofit.create(OrdersApi::class.java)
-    }
+    abstract fun bindOrdersRepository(impl: OrdersRepositoryImpl): OrdersRepository
 
-    @Provides
-    @Singleton
-    fun provideOrdersRepository(
-        ordersApi: OrdersApi,
-        safeApiCaller: SafeApiCaller
-    ): OrdersRepository {
-        return OrdersRepositoryImpl(ordersApi, safeApiCaller)
+    companion object {
+        @Provides
+        @Singleton
+        fun provideOrdersApi(retrofit: Retrofit): OrdersApi = retrofit.create(OrdersApi::class.java)
     }
 }

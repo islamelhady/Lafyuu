@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class GetAllOrdersResponseDto(
-    val message: String,
+    val message: String? = null,
     val orders: List<GetOrderEntryDto>? = null
 )
 
@@ -21,7 +21,7 @@ data class GetOrderEntryDto(
 
 @Serializable
 data class GetOrdersHistoryResponseDto(
-    val message: String,
+    val message: String? = null,
     val orderId: String? = null,
     val orderCode: String? = null,
     val history: List<OrderHistoryEntryDto>? = null
