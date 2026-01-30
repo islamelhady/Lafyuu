@@ -63,10 +63,9 @@ fun OrderCard(
                 label = "Order Status",
                 value = status
             )
-            InfoRow(
-                label = "Items",
-                value = "${itemsCount} Items purchased"
-            )
+            if (itemsCount != null) {
+                InfoRow(label = "Items", value = "$itemsCount Items purchased")
+            }
             InfoRow(
                 label = "Payment Method",
                 value = paymentMethod
